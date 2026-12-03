@@ -6831,139 +6831,139 @@ public final class Settings {
 
         /**
          * Whether charging control should be enabled
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_ENABLED = "charging_control_enabled";
 
         /**
          * Charging control mode, one of AUTO (1; default), CUSTOM (2), or LIMIT (3).
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_MODE = "charging_control_mode";
 
         /**
          * Time when charging control is automatically activated in CUSTOM mode.
          * The value is represented as seconds from midnight.
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_START_TIME = "charging_control_start_time";
 
         /**
          * Target time when battery is fully charged in CUSTOM mode.
          * The value is represented as seconds from midnight.
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_TARGET_TIME = "charging_control_target_time";
 
         /**
          * Limit to stop charging.
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_LIMIT = "charging_control_charging_limit";
 
         /**
          * Fast charging mode
-         * @hide
          */
+        @Hide
         public static final String FAST_CHARGE_MODE = "fast_charge_mode";
 
         /**
          * Color temperature of the display during the day
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_TEMPERATURE_DAY = "display_temperature_day";
 
         /**
          * Color temperature of the display at night
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_TEMPERATURE_NIGHT = "display_temperature_night";
 
         /**
          * Display color temperature adjustment mode, one of DAY (default), NIGHT, or AUTO.
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_TEMPERATURE_MODE = "display_temperature_mode";
 
         /**
          * Automatic outdoor mode
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_AUTO_OUTDOOR_MODE = "display_auto_outdoor_mode";
 
         /**
          * Reader mode
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_READING_MODE = "display_reading_mode";
 
         /**
          * Use display power saving features such as CABC or CABL
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_CABC = "display_low_power";
 
         /**
          * Use color enhancement feature of display
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_ENHANCE = "display_color_enhance";
 
         /**
          * Use auto contrast optimization feature of display
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_AUTO_CONTRAST = "display_auto_contrast";
 
         /**
          * Manual display color adjustments (RGB values as floats, separated by spaces)
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_ADJUSTMENT = "display_color_adjustment";
 
         /**
          * The current custom picture adjustment values as a delimited string
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_PICTURE_ADJUSTMENT = "display_picture_adjustment";
 
         /**
          * LiveDisplay hinted
-         * @hide
          */
+        @Hide
         public static final String LIVE_DISPLAY_HINTED = "live_display_hinted";
 
         /**
          * Anti flicker
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_ANTI_FLICKER = "display_anti_flicker";
 
         /**
          * Whether or not to vibrate when a touchscreen gesture is detected
-         * @hide
          */
+        @Hide
         public static final String TOUCHSCREEN_GESTURE_HAPTIC_FEEDBACK =
                 "touchscreen_gesture_haptic_feedback";
 
         /**
          * Whether the HighTouchPollingRate is activated or not.
-         * @hide
          */
+        @Hide
         public static final String HIGH_TOUCH_POLLING_RATE_ENABLE =
                 "high_touch_polling_rate_enable";
 
         /**
          * Whether the HighTouchSensitivity is activated or not.
-         * @hide
          */
+        @Hide
         public static final String HIGH_TOUCH_SENSITIVITY_ENABLE =
                 "high_touch_sensitivity_enable";
 
         /**
          * Enable statusbar double tap gesture to put device to sleep
-         * @hide
          */
+        @Hide
         public static final String DOUBLE_TAP_SLEEP_GESTURE = "double_tap_sleep_gesture";
 
         /**
@@ -14328,8 +14328,8 @@ public final class Settings {
 
         /**
          * Whether touch hovering is activated or not.
-         * @hide
          */
+        @Hide
         public static final String FEATURE_TOUCH_HOVERING = "feature_touch_hovering";
 
         /**
