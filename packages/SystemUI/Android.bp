@@ -539,6 +539,8 @@ android_library {
         "SystemUI-compat-library",
         "SystemUI-flag-types",
         "SystemUI-proto",
+        "smartspace-proto-java",
+        "smartspace-proto-lite-java",
         "SystemUI-res",
         "SystemUI-shared-utils",
         "SystemUI-statsd",
