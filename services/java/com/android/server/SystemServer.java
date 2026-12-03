@@ -194,6 +194,9 @@ import com.android.server.inputmethod.InputMethodManagerService;
 import com.android.server.integrity.AppIntegrityManagerService;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.lights.LightsService;
+import com.android.server.lineage.LineageHardwareService;
+import com.android.server.lineage.display.LiveDisplayService;
+import com.android.server.lineage.health.HealthInterfaceService;
 import com.android.server.locales.LocaleManagerService;
 import com.android.server.location.LocationManagerService;
 import com.android.server.location.altitude.AltitudeService;
@@ -2953,6 +2956,18 @@ public final class SystemServer implements Dumpable {
 
         t.traceBegin("StartCustomDeviceConfigService");
         mSystemServiceManager.startService(CustomDeviceConfigService.class);
+        t.traceEnd();
+
+        t.traceBegin("StartLineageHardwareService");
+        mSystemServiceManager.startService(LineageHardwareService.class);
+        t.traceEnd();
+
+        t.traceBegin("StartLiveDisplayService");
+        mSystemServiceManager.startService(LiveDisplayService.class);
+        t.traceEnd();
+
+        t.traceBegin("StartHealthService");
+        mSystemServiceManager.startService(HealthInterfaceService.class);
         t.traceEnd();
 
         t.traceBegin("StartMediaProjectionManager");
