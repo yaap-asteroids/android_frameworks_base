@@ -348,6 +348,7 @@ java_library_static {
         "netd-client",
         "overlayable_policy_aidl-java",
         "SettingsLibDisplayUtils",
+        "vendor.aospa.biometrics.face",
         "SettingsLibDeviceStateRotationLock",
         "SurfaceFlingerProperties",
         "com.android.sysprop.watchdog",
