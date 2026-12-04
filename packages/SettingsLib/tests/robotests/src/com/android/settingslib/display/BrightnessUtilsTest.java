@@ -24,6 +24,8 @@ import static com.google.common.truth.Truth.assertThat;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemProperties;
 
 @RunWith(RobolectricTestRunner.class)
 public class BrightnessUtilsTest {
@@ -32,6 +34,8 @@ public class BrightnessUtilsTest {
     private static final int MAX_INT = 255;
     private static final float MIN_FLOAT = 0.0f;
     private static final float MAX_FLOAT = 1.0f;
+    private static final String DISABLE_GAMMA_CONVERSION =
+            "sys.brightness.disable_gamma_conversion";
 
     @Test
     public void linearToGamma_minValue_shouldReturnMin() {
@@ -63,5 +67,35 @@ public class BrightnessUtilsTest {
                 .isEqualTo(MAX_INT);
         assertThat(BrightnessUtils.convertGammaToLinearFloat(GAMMA_SPACE_MAX, MIN_FLOAT, MAX_FLOAT))
                 .isEqualTo(MAX_FLOAT);
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void gammaConversionEnabled_usesExistingGammaMapping() {
+        ShadowSystemProperties.override(DISABLE_GAMMA_CONVERSION, "false");
+
+        assertThat(BrightnessUtils.convertGammaToLinear(32768, MIN_INT, MAX_INT))
+                .isEqualTo(22);
+        assertThat(BrightnessUtils.convertGammaToLinearFloat(32768, MIN_FLOAT, MAX_FLOAT))
+                .isWithin(0.00001f).of(0.08333588f);
+        assertThat(BrightnessUtils.convertLinearToGamma(128, MIN_INT, MAX_INT))
+                .isEqualTo(57123);
+        assertThat(BrightnessUtils.convertLinearToGammaFloat(0.5f, MIN_FLOAT, MAX_FLOAT))
+                .isEqualTo(57123);
+    }
+
+    @Test
+    @Config(sdk = 29)
+    public void gammaConversionDisabled_usesLinearMappingInBothDirections() {
+        ShadowSystemProperties.override(DISABLE_GAMMA_CONVERSION, "true");
+
+        assertThat(BrightnessUtils.convertGammaToLinear(32768, MIN_INT, MAX_INT))
+                .isEqualTo(128);
+        assertThat(BrightnessUtils.convertGammaToLinearFloat(32768, MIN_FLOAT, MAX_FLOAT))
+                .isWithin(0.00001f).of(0.5000076f);
+        assertThat(BrightnessUtils.convertLinearToGamma(128, MIN_INT, MAX_INT))
+                .isEqualTo(32768);
+        assertThat(BrightnessUtils.convertLinearToGammaFloat(0.5f, MIN_FLOAT, MAX_FLOAT))
+                .isEqualTo(32768);
     }
 }

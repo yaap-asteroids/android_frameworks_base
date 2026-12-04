@@ -6010,6 +6010,14 @@ public final class Settings {
         public static final String NOTIFICATION_SOUND_ENABLED = "notification_sound_enabled";
 
         /**
+         * Whether notification sounds and vibrations are allowed while the screen is on.
+         */
+        @Hide
+        @Readable
+        public static final String NOTIFICATION_SOUND_VIB_SCREEN_ON =
+                "notification_sound_vib_screen_on";
+
+        /**
          * When enabled, notifications attention effects: sound, vibration, flashing
          * will have a cooldown timer.
          *

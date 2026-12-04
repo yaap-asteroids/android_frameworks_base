@@ -266,6 +266,17 @@ public class SettingsValidatorsTest {
     }
 
     @Test
+    public void testScreenOnNotificationSettingValidator_acceptsOnlyBooleans() {
+        Validator validator = SystemSettingsValidators.VALIDATORS.get(
+                Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON);
+
+        assertThat(validator).isNotNull();
+        assertTrue(validator.validate("0"));
+        assertTrue(validator.validate("1"));
+        assertFalse(validator.validate("2"));
+    }
+
+    @Test
     public void testTTSListValidator_withValidInput_returnsTrue() {
         assertTrue(
                 SettingsValidators.TTS_LIST_VALIDATOR.validate(

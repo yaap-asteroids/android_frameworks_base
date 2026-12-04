@@ -256,6 +256,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED, 1);
 
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON, 1);
+
         mContext.getOrCreateTestableResources().addOverride(
                 com.android.internal.R.bool.config_intrusiveNotificationLed, true);
         mContext.getOrCreateTestableResources().addOverride(
@@ -701,6 +704,54 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyAccessibilityEvent(1);
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
+    }
+
+    @Test
+    public void testScreenOnNotificationsDisabledSuppressesSoundVibrationAndFlash()
+            throws Exception {
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON, 0);
+        mAttentionHelper.setScreenOn(true);
+        NotificationRecord r = getBuzzyBeepyNotification();
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP)).isEqualTo(0);
+        verifyNeverBeep();
+        verifyNeverVibrate();
+        verify(mAccessibilityManager, never()).startFlashNotificationEvent(any(), anyInt(),
+                anyString());
+    }
+
+    @Test
+    public void testScreenOnNotificationsDisabledDoesNotSuppressWhenScreenIsOff()
+            throws Exception {
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON, 0);
+        NotificationRecord r = getBeepyNotification();
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP)).isEqualTo(ALERT_BEEP);
+        verifyBeepUnlooped();
+        verify(mAccessibilityManager).startFlashNotificationEvent(any(), anyInt(),
+                eq(r.getSbn().getPackageName()));
+    }
+
+    @Test
+    public void testScreenOnNotificationsEnabledAllowsSoundVibrationAndFlash() throws Exception {
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON, 1);
+        mAttentionHelper.setScreenOn(true);
+        NotificationRecord r = getBuzzyBeepyNotification();
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP)).isEqualTo(ALERT_BUZZ | ALERT_BEEP);
+        verifyBeepUnlooped();
+        verifyDelayedVibrate(r.getVibration());
+        verify(mAccessibilityManager).startFlashNotificationEvent(any(), anyInt(),
+                eq(r.getSbn().getPackageName()));
     }
 
     @Test
