@@ -379,7 +379,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected boolean shouldBlurBehind() {
-        return usesTransparentBackground() && mOnKeyguard && mIsStackLayoutVisible
+        return usesTransparentBackground() && (mOnKeyguard || isPinned()) && mIsStackLayoutVisible
                 && !mDrawingAppearAnimation;
     }
 
