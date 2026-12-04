@@ -1075,17 +1075,9 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         void updateDisableSecureWindows() {
-            if (!SystemProperties.getBoolean(SYSTEM_DEBUGGABLE, false)) {
-                return;
-            }
-
-            boolean disableSecureWindows;
-            try {
-                disableSecureWindows = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                        Settings.Secure.DISABLE_SECURE_WINDOWS, 0) != 0;
-            } catch (Settings.SettingNotFoundException e) {
-                disableSecureWindows = false;
-            }
+            final boolean disableSecureWindows = Settings.Secure.getIntForUser(
+                    mContext.getContentResolver(), Settings.Secure.DISABLE_SECURE_WINDOWS, 0,
+                    UserHandle.USER_CURRENT) != 0;
             if (mDisableSecureWindows == disableSecureWindows) {
                 return;
             }
@@ -4205,6 +4197,7 @@ public class WindowManagerService extends IWindowManager.Stub
             // This call is crucial on user switch to ensure the Magnify IME state
             // is correctly re-evaluated and applied for the new user.
             mSettingsObserver.updateMagnifyIme();
+            mSettingsObserver.updateDisableSecureWindows();
         }
     }
 
