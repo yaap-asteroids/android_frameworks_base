@@ -217,6 +217,10 @@
         android:featureFlag="com.android.media.projection.flags.screen_recording_as_a_service"
         android:protectionLevel="signature" />
 
+    <permission android:name="com.google.android.ambientindication.permission.AMBIENT_INDICATION"
+        android:protectionLevel="signature|privileged" />
+    <uses-permission android:name="com.google.android.ambientindication.permission.AMBIENT_INDICATION" />
+
     <!-- Adding Quick Settings tiles -->
     <uses-permission android:name="android.permission.BIND_QUICK_SETTINGS_TILE" />
 
