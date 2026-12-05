@@ -42,12 +42,15 @@ interface ClockProviderEventListener {
 @GeneratedImport("java.util.List")
 @GeneratedImport("java.util.ArrayList")
 interface ClockProvider {
-    /** Initializes the clock provider */
+    /**
+     * Initializes the clock provider. No-op by default: prebuilt Pixel clock plugins were built
+     * before this method existed and would otherwise fail with AbstractMethodError.
+     */
     fun initialize(
         bgExecutor: Executor,
         buffers: ClockMessageBuffers?,
         eventListener: ClockProviderEventListener,
-    )
+    ) {}
 
     @ProtectedReturn("return new ArrayList<ClockMetadata>();")
     /** Returns metadata for all clocks this provider knows about */
