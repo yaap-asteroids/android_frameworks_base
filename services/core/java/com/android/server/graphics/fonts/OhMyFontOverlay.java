@@ -70,6 +70,10 @@ final class OhMyFontOverlay {
     private static final int IDX_COURIER_BOLD_ITALIC = 5;
 
     private static final int[] STANDARD_WEIGHTS = {100, 200, 300, 400, 500, 600, 700, 800, 900};
+    /** Minimum wght gap kept between body (Regular) and heavy (Medium) text. */
+    static final int MIN_BODY_HEAVY_GAP = 100;
+    /** Minimum wght increase between consecutive weight slots so bolder never renders lighter. */
+    private static final int MIN_SLOT_STEP = 20;
     private static final int[] DEFAULT_SF_WEIGHTS = {31, 111, 274, 400, 510, 590, 700, 860, 1000};
     private static final int[] DYNAMIC_OPSZ_DELTAS = {-1, -1, 0, 0, 0, 1, 1, 2, 2};
 
@@ -212,6 +216,11 @@ final class OhMyFontOverlay {
                 c.uprightWeightShift = clamp(obj.optInt("uprightWeightShift", 0), -200, 200);
                 c.uprightWidth = clamp(obj.optInt("uprightWidth", 100), 30, 150);
                 c.uprightGrade = clamp(obj.optInt("uprightGrade", 400), 400, 1000);
+                // Keep headlines/emphasis visibly heavier than body text.
+                if (c.heavyWeight < c.bodyWeight + MIN_BODY_HEAVY_GAP) {
+                    c.heavyWeight = clamp(c.bodyWeight + MIN_BODY_HEAVY_GAP, 400, 900);
+                    c.bodyWeight = Math.min(c.bodyWeight, c.heavyWeight - MIN_BODY_HEAVY_GAP);
+                }
                 c.roundedSpacing = clamp(obj.optInt("roundedSpacing", 20), 17, 28);
                 for (int i = 0; i < STANDARD_WEIGHTS.length; i++) {
                     c.weights[i] = clamp(
@@ -437,6 +446,7 @@ final class OhMyFontOverlay {
     private static FontConfig.FontFamily buildSfProFamily(
             Config config, boolean condensed, int fixedRegularWeight, boolean useRounded) {
         List<FontConfig.Font> fonts = new ArrayList<>(STANDARD_WEIGHTS.length * 2);
+        int prevWght = 0;
         final int wdth = condensed ? config.condensedWidth : config.uprightWidth;
         final int grad = condensed ? config.condensedGrade : config.uprightGrade;
         final int weightShift = condensed ? config.condensedWeightShift : config.uprightWeightShift;
@@ -454,6 +464,12 @@ final class OhMyFontOverlay {
                 }
             }
             int wght = clamp(baseWeight + weightShift, 1, 1000);
+            // Weight slots must stay ordered: a custom body/heavy weight may not make a bolder
+            // slot (e.g. 500 or 600) render lighter than the one below it.
+            if (prevWght > 0) {
+                wght = Math.min(Math.max(wght, prevWght + MIN_SLOT_STEP), 1000);
+            }
+            prevWght = wght;
             int opsz = clamp(
                     config.opsz + (config.dynamicOpsz ? DYNAMIC_OPSZ_DELTAS[i] : 0),
                     17, 28);
