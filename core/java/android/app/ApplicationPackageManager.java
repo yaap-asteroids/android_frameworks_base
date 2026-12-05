@@ -147,6 +147,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.pm.RoSystemFeatures;
+import com.android.internal.util.GooglePhotosSpoof;
 import com.android.internal.util.UserIcons;
 
 import dalvik.system.VMRuntime;
@@ -906,6 +907,11 @@ public class ApplicationPackageManager extends PackageManager {
                 // overridden
                 return false;
             }
+        }
+
+        final Boolean photosOverride = GooglePhotosSpoof.maybeOverrideFeature(mContext, name);
+        if (photosOverride != null) {
+            return photosOverride;
         }
 
         return hasSystemFeatureInternal(name, version);

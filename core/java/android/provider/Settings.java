@@ -14435,6 +14435,14 @@ public final class Settings {
         @Readable
         public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
                 "desktop-effects-camera-framing";
+
+        /**
+         * Whether Google Photos is spoofed as a Pixel XL for unlimited storage backup.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String GPHOTOS_SPOOF = "gphotos_spoof";
     }
 
     /**
