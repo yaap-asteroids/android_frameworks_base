@@ -462,11 +462,12 @@ private fun ContentScope.SingleShade(
                                     qqsContainerViewModel.isQqsBrightnessSliderVisible
                             ) {
                                 Box(
-                                    Modifier.systemGestureExclusionInShade(
-                                        enabled = {
-                                            layoutState.transitionState is TransitionState.Idle
-                                        }
-                                    )
+                                    Modifier.element(QuickSettings.Elements.BrightnessSlider)
+                                        .systemGestureExclusionInShade(
+                                            enabled = {
+                                                layoutState.transitionState is TransitionState.Idle
+                                            }
+                                        )
                                 ) {
                                     BrightnessSliderContainer(
                                         viewModel = qqsContainerViewModel.brightnessSliderViewModel,
