@@ -41,6 +41,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -63,7 +64,7 @@ constructor(
     @Assisted val supportsMirroring: Boolean,
     private val brightnessWarningToast: BrightnessWarningToast,
     private val imageLoader: ImageLoader,
-    systemSettingsRepository: SystemSettingsRepository,
+    private val systemSettingsRepository: SystemSettingsRepository,
 ) : HydratedActivatable() {
 
     init {
@@ -80,6 +81,23 @@ constructor(
 
     val currentBrightness by
         screenBrightnessInteractor.gammaBrightness.hydratedStateOf(initialValue)
+
+    val isAutoBrightnessEnabled by
+        systemSettingsRepository
+            .intSetting(
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            )
+            .map { it == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC }
+            .hydratedStateOf(initialValue = false)
+
+    suspend fun setAutoBrightnessEnabled(enabled: Boolean) {
+        systemSettingsRepository.setInt(
+            Settings.System.SCREEN_BRIGHTNESS_MODE,
+            if (enabled) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+        )
+    }
 
     val maxBrightness = screenBrightnessInteractor.maxGammaBrightness
     val minBrightness = screenBrightnessInteractor.minGammaBrightness

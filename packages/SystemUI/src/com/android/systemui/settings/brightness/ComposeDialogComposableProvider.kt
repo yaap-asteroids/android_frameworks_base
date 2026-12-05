@@ -55,6 +55,7 @@ private fun BrightnessSliderForDialog(
         containerColors = ContainerColors.singleColor(ContainerColors.defaultContainerColor),
         modifier = Modifier.fillMaxWidth().padding(8.dp),
         dimensions = dimensions,
+        showAutoBrightness = false,
     )
 }
 

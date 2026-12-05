@@ -274,6 +274,7 @@ constructor(
                     dimensions = sliderDimensions,
                     // Dialog is responsible for drawing its own background
                     drawSliderBackground = false,
+                    showAutoBrightness = false,
                 )
                 if (showNightlightButton) {
                     Spacer(

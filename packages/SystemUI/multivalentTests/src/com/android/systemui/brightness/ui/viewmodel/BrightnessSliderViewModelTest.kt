@@ -299,4 +299,50 @@ class BrightnessSliderViewModelTest : SysuiTestCase() {
                 assertThat(underTest.roundedSlider).isFalse()
             }
         }
+
+    @Test
+    fun autoBrightness_tracksExternalModeChanges() =
+        with(kosmos) {
+            testScope.runTest {
+                systemSettingsRepository.setInt(
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+                )
+                underTest.activateIn(this)
+                runCurrent()
+                assertThat(underTest.isAutoBrightnessEnabled).isTrue()
+
+                systemSettingsRepository.setInt(
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+                )
+                runCurrent()
+                assertThat(underTest.isAutoBrightnessEnabled).isFalse()
+            }
+        }
+
+    @Test
+    fun setAutoBrightnessEnabled_updatesSettingAndOtherSliders() =
+        with(kosmos) {
+            testScope.runTest {
+                val otherSlider = create(false)
+                underTest.activateIn(this)
+                otherSlider.activateIn(this)
+                runCurrent()
+                assertThat(underTest.isAutoBrightnessEnabled).isFalse()
+                assertThat(otherSlider.isAutoBrightnessEnabled).isFalse()
+
+                underTest.setAutoBrightnessEnabled(true)
+                runCurrent()
+                assertThat(systemSettingsRepository.getInt(Settings.System.SCREEN_BRIGHTNESS_MODE))
+                    .isEqualTo(Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
+                assertThat(otherSlider.isAutoBrightnessEnabled).isTrue()
+
+                underTest.setAutoBrightnessEnabled(false)
+                runCurrent()
+                assertThat(systemSettingsRepository.getInt(Settings.System.SCREEN_BRIGHTNESS_MODE))
+                    .isEqualTo(Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                assertThat(otherSlider.isAutoBrightnessEnabled).isFalse()
+            }
+        }
 }

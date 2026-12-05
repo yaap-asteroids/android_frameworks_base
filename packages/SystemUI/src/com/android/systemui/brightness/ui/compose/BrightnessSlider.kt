@@ -31,13 +31,18 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
@@ -274,6 +279,7 @@ fun BrightnessSliderContainer(
     containerColors: ContainerColors,
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
     drawSliderBackground: Boolean = true,
+    showAutoBrightness: Boolean = true,
 ) {
     val roundedSlider = viewModel.roundedSlider
     val gamma = viewModel.currentBrightness.value
@@ -281,6 +287,11 @@ fun BrightnessSliderContainer(
         return
     }
     val context = LocalContext.current
+    val hasAutoBrightness =
+        showAutoBrightness &&
+            context.resources.getBoolean(
+                com.android.internal.R.bool.config_automatic_brightness_available
+            )
     val coroutineScope = rememberCoroutineScope()
     val restriction by
         viewModel.policyRestriction.collectAsStateWithLifecycle(
@@ -325,24 +336,8 @@ fun BrightnessSliderContainer(
         CompositionLocalProvider(
             LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
         ) {
-            BrightnessSlider(
-                enabled = enabled && !isRestricted,
-                gammaValue = gamma,
-                valueRange = viewModel.minBrightness.value..viewModel.maxBrightness.value,
-                iconResProvider = BrightnessSliderViewModel::getIconForPercentage,
-                imageLoader = viewModel::loadImage,
-                restriction = restriction,
-                onRestrictedClick = viewModel::showPolicyRestrictionDialog,
-                onDrag = {
-                    viewModel.setIsDragging(true)
-                    dragging = true
-                    coroutineScope.launch { viewModel.onDrag(Drag.Dragging(GammaBrightness(it))) }
-                },
-                onStop = {
-                    viewModel.setIsDragging(false)
-                    dragging = false
-                    coroutineScope.launch { viewModel.onDrag(Drag.Stopped(GammaBrightness(it))) }
-                },
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier.then(if (viewModel.showMirror) Modifier.drawInOverlay() else Modifier)
                         .thenIf(drawSliderBackground) {
@@ -359,8 +354,32 @@ fun BrightnessSliderContainer(
                                 )
                             }
                         }
-                        .fillMaxWidth()
-                        .pointerInteropFilter {
+                        .fillMaxWidth(),
+            ) {
+                BrightnessSlider(
+                    enabled = enabled && !isRestricted,
+                    gammaValue = gamma,
+                    valueRange = viewModel.minBrightness.value..viewModel.maxBrightness.value,
+                    iconResProvider = BrightnessSliderViewModel::getIconForPercentage,
+                    imageLoader = viewModel::loadImage,
+                    restriction = restriction,
+                    onRestrictedClick = viewModel::showPolicyRestrictionDialog,
+                    onDrag = {
+                        viewModel.setIsDragging(true)
+                        dragging = true
+                        coroutineScope.launch {
+                            viewModel.onDrag(Drag.Dragging(GammaBrightness(it)))
+                        }
+                    },
+                    onStop = {
+                        viewModel.setIsDragging(false)
+                        dragging = false
+                        coroutineScope.launch {
+                            viewModel.onDrag(Drag.Stopped(GammaBrightness(it)))
+                        }
+                    },
+                    modifier =
+                        Modifier.weight(1f).pointerInteropFilter {
                             if (
                                 it.actionMasked == MotionEvent.ACTION_UP ||
                                     it.actionMasked == MotionEvent.ACTION_CANCEL
@@ -369,24 +388,57 @@ fun BrightnessSliderContainer(
                             }
                             false
                         },
-                hapticsViewModelFactory = viewModel.hapticsViewModelFactory,
-                isAdjustmentBlocked =
-                    (overriddenByAppState && !Flags.brightnessSliderConstraintBypass()) ||
-                        connectedDisplayUnsupported,
-                showToast = {
-                    viewModel.showToast(
-                        context,
-                        if (connectedDisplayUnsupported) {
-                            com.android.internal.R.string
-                                .brightness_unsupported_for_connected_display
-                        } else {
-                            com.android.internal.R.string.brightness_unable_adjust_msg
+                    hapticsViewModelFactory = viewModel.hapticsViewModelFactory,
+                    isAdjustmentBlocked =
+                        (overriddenByAppState && !Flags.brightnessSliderConstraintBypass()) ||
+                            connectedDisplayUnsupported,
+                    showToast = {
+                        viewModel.showToast(
+                            context,
+                            if (connectedDisplayUnsupported) {
+                                com.android.internal.R.string
+                                    .brightness_unsupported_for_connected_display
+                            } else {
+                                com.android.internal.R.string.brightness_unable_adjust_msg
+                            },
+                        )
+                    },
+                    dimensions = dimensions,
+                    roundedSlider = roundedSlider,
+                )
+                if (hasAutoBrightness) {
+                    Spacer(Modifier.width(10.dp))
+                    IconToggleButton(
+                        checked = viewModel.isAutoBrightnessEnabled,
+                        onCheckedChange = {
+                            coroutineScope.launch { viewModel.setAutoBrightnessEnabled(it) }
                         },
-                    )
-                },
-                dimensions = dimensions,
-                roundedSlider = roundedSlider,
-            )
+                        enabled = enabled && !isRestricted && !connectedDisplayUnsupported,
+                        modifier = Modifier.size(dimensions.thumbHeight.coerceAtLeast(48.dp)),
+                        colors =
+                            IconButtonDefaults.iconToggleButtonColors(
+                                containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                    ) {
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (viewModel.isAutoBrightnessEnabled) {
+                                        R.drawable.ic_qs_brightness_auto_on
+                                    } else {
+                                        R.drawable.ic_qs_brightness_auto_off
+                                    }
+                                ),
+                            contentDescription =
+                                stringResource(R.string.accessibility_adaptive_brightness),
+                            modifier = Modifier.size(dimensions.iconSize),
+                        )
+                    }
+                }
+            }
         }
     }
 }

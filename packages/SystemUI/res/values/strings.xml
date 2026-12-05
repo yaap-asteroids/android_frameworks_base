@@ -1049,6 +1049,8 @@
 
     <!-- Content description of the display brightness slider (not shown on the screen). [CHAR LIMIT=NONE] -->
     <string name="accessibility_brightness">Display brightness</string>
+    <!-- QS button to enable adaptive brightness. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_adaptive_brightness">Adaptive brightness</string>
 
     <!-- Content description for AV chip when camera is in use.-->
     <string name="accessibility_camera_in_use">Camera in use</string>
