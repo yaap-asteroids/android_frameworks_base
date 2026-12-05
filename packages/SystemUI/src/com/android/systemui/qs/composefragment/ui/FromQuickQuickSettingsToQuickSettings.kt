@@ -37,5 +37,6 @@ fun TransitionBuilder.quickQuickSettingsToQuickSettings(
     // overlap, but because they are really faint, it looks better than complete black without
     // overlap.
     fractionRange(end = 0.5f) { fade(SceneKeys.QqsTileElementMatcher) }
+    fractionRange(end = 0.5f) { fade(SceneKeys.QqsBrightnessSlider) }
     anchoredTranslate(SceneKeys.QqsTileElementMatcher, Elements.GridAnchor)
 }

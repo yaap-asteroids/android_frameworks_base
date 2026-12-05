@@ -785,10 +785,18 @@ constructor(
                             media = Media,
                             mediaInRow = viewModel.qqsMediaInRow,
                             brightness =
-                                if (viewModel.isQqsBrightnessSliderVisible) {
-                                    { BrightnessSlider() }
-                                } else {
+                                if (!viewModel.isQqsBrightnessSliderVisible) {
                                     {}
+                                } else if (viewModel.isBrightnessSliderBottom) {
+                                    // Below the tiles it doesn't line up with the QS slider, so
+                                    // fade it out with the QQS tiles instead of overlapping them.
+                                    {
+                                        Element(SceneKeys.QqsBrightnessSlider, Modifier) {
+                                            BrightnessSlider()
+                                        }
+                                    }
+                                } else {
+                                    { BrightnessSlider() }
                                 },
                             brightnessBottom = viewModel.isBrightnessSliderBottom,
                         )
@@ -1059,6 +1067,7 @@ object SceneKeys {
     val QuickQuickSettings = SceneKey("QuickQuickSettingsScene")
     val QuickSettings = SceneKey("QuickSettingsScene")
     val EditMode = SceneKey("EditModeScene")
+    val QqsBrightnessSlider = ElementKey("QqsBrightnessSlider")
 
     val TransitionState.Transition.debugName: String
         get() = "[from=${fromContent.debugName}, to=${toContent.debugName}]"
