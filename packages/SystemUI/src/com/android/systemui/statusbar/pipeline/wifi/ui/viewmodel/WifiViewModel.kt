@@ -24,6 +24,7 @@ import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.statusbar.pipeline.dagger.WifiTableLog
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
+import com.android.systemui.statusbar.pipeline.shared.data.repository.StatusBarIconStyleRepository
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractor
 import com.android.systemui.statusbar.pipeline.wifi.shared.WifiConstants
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
@@ -56,6 +57,7 @@ constructor(
     interactor: WifiInteractor,
     @Background scope: CoroutineScope,
     wifiConstants: WifiConstants,
+    iconStyleRepository: StatusBarIconStyleRepository,
 ) : WifiViewModelCommon {
     override val wifiIcon: StateFlow<WifiIcon> =
         combine(
@@ -63,13 +65,20 @@ constructor(
                 interactor.isDefault,
                 interactor.isForceHidden,
                 interactor.wifiNetwork,
-            ) { isEnabled, isDefault, isForceHidden, wifiNetwork ->
+                iconStyleRepository.useLegacyIcons,
+            ) { isEnabled, isDefault, isForceHidden, wifiNetwork, useLegacyIcons ->
                 if (!isEnabled || isForceHidden || wifiNetwork is WifiNetworkModel.CarrierMerged) {
                     return@combine WifiIcon.Hidden
                 }
 
                 // Don't show any hotspot info in the status bar.
-                val icon = WifiIcon.fromModel(wifiNetwork, context, showHotspotInfo = false)
+                val icon =
+                    WifiIcon.fromModel(
+                        wifiNetwork,
+                        context,
+                        showHotspotInfo = false,
+                        useLegacyIcons = useLegacyIcons,
+                    )
 
                 return@combine when {
                     isDefault -> icon

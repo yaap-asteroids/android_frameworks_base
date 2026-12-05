@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
@@ -34,5 +35,6 @@ val Kosmos.wifiViewModel by
             wifiInteractor,
             applicationCoroutineScope,
             mock<WifiConstants>(),
+            statusBarIconStyleRepository,
         )
     }

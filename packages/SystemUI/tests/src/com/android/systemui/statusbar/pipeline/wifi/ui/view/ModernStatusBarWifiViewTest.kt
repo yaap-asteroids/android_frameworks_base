@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.view
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.platform.test.annotations.EnableFlags
@@ -93,6 +94,7 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
                 interactor,
                 scope,
                 wifiConstants,
+                kosmos.statusBarIconStyleRepository,
             )
         viewModel = viewModelForLocation(viewModelCommon, StatusBarLocation.HOME)
     }

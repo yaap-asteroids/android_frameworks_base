@@ -57,8 +57,16 @@ sealed class BatteryViewModel(
 
     val isCharging: Boolean by interactor.isCharging.hydratedStateOf(initialValue = false)
 
-    val batteryStyle: Int by
-        interactor.statusBarBatteryStyle.hydratedStateOf(initialValue = STYLE_DEFAULT)
+    /**
+     * The style actually drawn: the Android 14 legacy icons toggle overrides the user's chosen
+     * battery style with the A14 portrait battery, restoring their choice when turned off.
+     */
+    private val effectiveBatteryStyle: Flow<Int> =
+        combine(interactor.statusBarBatteryStyle, interactor.useLegacyIcons) { style, legacy ->
+            if (legacy) STYLE_LEGACY else style
+        }
+
+    val batteryStyle: Int by effectiveBatteryStyle.hydratedStateOf(initialValue = STYLE_DEFAULT)
 
     /** A [List<BatteryGlyph>] representation of the current [level] */
     private val levelGlyphs: Flow<List<BatteryGlyph>> =
@@ -67,7 +75,7 @@ sealed class BatteryViewModel(
     private val showInsideGlyphs: Flow<Boolean> =
         combine(
             shouldShowPercent,
-            interactor.statusBarBatteryStyle,
+            effectiveBatteryStyle,
             interactor.isBatteryPercentOutside,
         ) { showPercent, style, outside ->
             showPercent && style == STYLE_DEFAULT && !outside
@@ -93,10 +101,11 @@ sealed class BatteryViewModel(
         combine(
                 shouldShowPercent,
                 interactor.level,
-                interactor.statusBarBatteryStyle,
+                effectiveBatteryStyle,
                 interactor.isBatteryPercentOutside,
             ) { showPercent, level, style, outside ->
-                if (showPercent && level != null && (outside || style == STYLE_CIRCLE)) {
+                val percentAlwaysOutside = style == STYLE_CIRCLE || style == STYLE_LEGACY
+                if (showPercent && level != null && (outside || percentAlwaysOutside)) {
                     NumberFormat.getPercentInstance().format(level / 100.0)
                 } else {
                     null
@@ -292,6 +301,8 @@ sealed class BatteryViewModel(
 
         const val STYLE_DEFAULT = 0
         const val STYLE_CIRCLE = 1
+        /** Internal only (not a setting value): Android 14 portrait battery. */
+        const val STYLE_LEGACY = 2
 
         fun Int.glyphRepresentation(): List<BatteryGlyph> = toString().map { it.toGlyph() }
 

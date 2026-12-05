@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.systemstatusicons.bluetooth.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
@@ -27,6 +28,7 @@ val Kosmos.bluetoothIconViewModel: BluetoothIconViewModel by
         BluetoothIconViewModel(
                 context = testableContext,
                 interactor = bluetoothConnectionStatusInteractor,
+                iconStyleRepository = statusBarIconStyleRepository,
             )
             .apply { activateIn(testScope) }
     }

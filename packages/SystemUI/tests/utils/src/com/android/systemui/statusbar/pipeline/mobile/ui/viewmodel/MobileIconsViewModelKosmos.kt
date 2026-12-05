@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import android.content.applicationContext
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
@@ -39,6 +40,7 @@ val Kosmos.mobileIconsViewModel: MobileIconsViewModel by Kosmos.Fixture {
         tableLogger = logcatTableLogBuffer(this, "summaryLogger"),
         scope = applicationCoroutineScope,
         context = applicationContext,
+        iconStyleRepository = statusBarIconStyleRepository,
     )
 }
 

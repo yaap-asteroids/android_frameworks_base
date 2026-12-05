@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_OTHER_DEVICE_CONNECTION
@@ -389,6 +390,7 @@ class WifiViewModelTest : SysuiTestCase() {
                 interactor,
                 testScope.backgroundScope,
                 wifiConstants,
+                kosmos.statusBarIconStyleRepository,
             )
     }
 

@@ -49,6 +49,9 @@ interface MobileIconState : Activatable {
     val activityInVisible: Boolean
     val activityOutVisible: Boolean
     val activityContainerVisible: Boolean
+    /** True when the Android 14 style status bar icons should be drawn. */
+    val useLegacyIcons: Boolean
+        get() = false
 
     interface Factory {
         val subscriptionId: Int

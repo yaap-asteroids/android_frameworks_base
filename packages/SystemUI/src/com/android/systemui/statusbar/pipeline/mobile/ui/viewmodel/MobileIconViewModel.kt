@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
 import android.content.Context
 import com.android.settingslib.R as settingsLibR
+import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
@@ -73,6 +74,9 @@ interface MobileIconViewModelCommon {
     val activityInVisible: Flow<Boolean>
     val activityOutVisible: Flow<Boolean>
     val activityContainerVisible: Flow<Boolean>
+    /** True when the Android 14 style status bar icons should be used. */
+    val useLegacyIcons: Flow<Boolean>
+        get() = flowOf(false)
 }
 
 /**
@@ -96,6 +100,7 @@ class MobileIconViewModel(
     mobileContextProvider: MobileContextProvider,
     applicationContext: Context,
     scope: CoroutineScope,
+    override val useLegacyIcons: StateFlow<Boolean> = MutableStateFlow(false),
 ) : MobileIconViewModelCommon {
 
     // This is the canonical mobile context no matter the subtype
@@ -111,6 +116,7 @@ class MobileIconViewModel(
             contextProvider,
             constants,
             scope,
+            useLegacyIcons,
         )
     }
 
@@ -285,6 +291,7 @@ private class CellularIconViewModel(
     contextProvider: Lazy<Context>,
     constants: ConnectivityConstants,
     scope: CoroutineScope,
+    override val useLegacyIcons: StateFlow<Boolean>,
 ) : MobileIconViewModelCommon {
     override val isVisible: StateFlow<Boolean> =
         if (!constants.hasDataCapabilities) {
@@ -398,9 +405,10 @@ private class CellularIconViewModel(
     override val mobileContext: Context by contextProvider
 
     override val networkTypeIcon: Flow<NetworkType.Drawable?> =
-        combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon) {
+        combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon, useLegacyIcons) {
                 networkTypeIconGroup,
-                shouldShow ->
+                shouldShow,
+                legacy ->
                 val desc =
                     if (networkTypeIconGroup.contentDescription != 0)
                         ContentDescription.Resource(networkTypeIconGroup.contentDescription)
@@ -408,7 +416,15 @@ private class CellularIconViewModel(
                 val icon =
                     if (networkTypeIconGroup.iconId != 0)
                         NetworkType.Drawable(
-                            wrapped = Icon.Resource(networkTypeIconGroup.iconId, desc)
+                            wrapped =
+                                Icon.Resource(
+                                    if (legacy) {
+                                        TelephonyIcons.getLegacyIcon(networkTypeIconGroup.iconId)
+                                    } else {
+                                        networkTypeIconGroup.iconId
+                                    },
+                                    desc,
+                                )
                         )
                     else null
                 return@combine when {
@@ -420,12 +436,11 @@ private class CellularIconViewModel(
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     override val networkTypeBackground =
-        iconInteractor.showSliceAttribution
-            .map {
+        combine(iconInteractor.showSliceAttribution, useLegacyIcons) { showSlice, legacy ->
                 when {
-                    it && NewStatusBarIcons.isEnabled ->
+                    showSlice && NewStatusBarIcons.isEnabled && !legacy ->
                         Icon.Resource(R.drawable.mobile_network_type_background_updated, null)
-                    it -> Icon.Resource(R.drawable.mobile_network_type_background, null)
+                    showSlice -> Icon.Resource(R.drawable.mobile_network_type_background, null)
                     else -> null
                 }
             }

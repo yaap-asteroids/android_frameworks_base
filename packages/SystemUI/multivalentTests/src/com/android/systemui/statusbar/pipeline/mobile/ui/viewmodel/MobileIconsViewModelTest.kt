@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
@@ -88,6 +89,7 @@ class MobileIconsViewModelTest : SysuiTestCase() {
                 logcatTableLogBuffer(kosmos, "summaryLogger"),
                 testScope.backgroundScope,
                 context,
+                kosmos.statusBarIconStyleRepository,
             )
 
         interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)

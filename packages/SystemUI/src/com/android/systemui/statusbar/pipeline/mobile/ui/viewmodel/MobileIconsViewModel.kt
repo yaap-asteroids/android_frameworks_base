@@ -34,6 +34,7 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger
 import com.android.systemui.statusbar.pipeline.mobile.ui.VerboseMobileViewLogger
 import com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
+import com.android.systemui.statusbar.pipeline.shared.data.repository.StatusBarIconStyleRepository
 import com.android.systemui.util.kotlin.mapDirect
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -67,6 +68,7 @@ constructor(
     @MobileSummaryLog private val tableLogger: TableLogBuffer,
     @Background private val scope: CoroutineScope,
     private val context: Context,
+    private val iconStyleRepository: StatusBarIconStyleRepository,
 ) {
 
     init {
@@ -110,8 +112,13 @@ constructor(
             )
 
     val isStackable: StateFlow<Boolean> =
-        combine(iconsAreAllVisible, interactor.isStackable) { isVisible, isStackable ->
-                isVisible && isStackable
+        combine(
+                iconsAreAllVisible,
+                interactor.isStackable,
+                iconStyleRepository.useLegacyIcons,
+            ) { isVisible, isStackable, useLegacyIcons ->
+                // Android 14 never stacked dual-SIM signal icons.
+                isVisible && isStackable && !useLegacyIcons
             }
             .logDiffsForTable(
                 tableLogger,
@@ -154,6 +161,7 @@ constructor(
                 mobileContextProvider = mobileContextProvider,
                 applicationContext = context,
                 vmScope,
+                useLegacyIcons = iconStyleRepository.useLegacyIcons,
             )
 
         return Pair(vm, vmScope)

@@ -16,7 +16,8 @@
 
 package com.android.systemui.statusbar.pipeline.battery.domain.interactor
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.pipeline.battery.data.repository.batteryRepository
 
-val Kosmos.batteryInteractor by Kosmos.Fixture { BatteryInteractor(batteryRepository) }
+val Kosmos.batteryInteractor by Kosmos.Fixture { BatteryInteractor(batteryRepository, statusBarIconStyleRepository) }

@@ -117,6 +117,35 @@ public class WifiIcons {
         }
     }
 
+    /** Android 14 style 4-bar status bar Wi-Fi icons, used by the runtime legacy-icons toggle. */
+    public static final int[] LEGACY_WIFI_FULL_ICONS = {
+            com.android.internal.R.drawable.ic_wifi_signal_0,
+            com.android.internal.R.drawable.ic_wifi_signal_1,
+            com.android.internal.R.drawable.ic_wifi_signal_2,
+            com.android.internal.R.drawable.ic_wifi_signal_3,
+            com.android.internal.R.drawable.ic_wifi_signal_4
+    };
+
+    /** Android 14 style no-internet Wi-Fi icons. */
+    public static final int[] LEGACY_WIFI_NO_INTERNET_ICONS = {
+            R.drawable.ic_no_internet_wifi_signal_0,
+            R.drawable.ic_no_internet_wifi_signal_1,
+            R.drawable.ic_no_internet_wifi_signal_2,
+            R.drawable.ic_no_internet_wifi_signal_3,
+            R.drawable.ic_no_internet_wifi_signal_4
+    };
+
+    /** Android 14 style per-level accessibility descriptions. */
+    public static final int[] LEGACY_WIFI_CONNECTION_STRENGTH = {
+            R.string.accessibility_no_wifi,
+            R.string.accessibility_wifi_one_bar,
+            R.string.accessibility_wifi_two_bars,
+            R.string.accessibility_wifi_three_bars,
+            R.string.accessibility_wifi_signal_full
+    };
+
+    public static final int LEGACY_WIFI_NO_NETWORK = QS_WIFI_NO_NETWORK;
+
     static final int WIFI_LEVEL_COUNT = WIFI_SIGNAL_STRENGTH[0].length;
 
     public static final IconGroup UNMERGED_WIFI = new IconGroup(

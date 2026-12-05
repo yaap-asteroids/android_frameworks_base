@@ -30,6 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -40,6 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -143,7 +148,11 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         Spacer(Modifier.size(netTypeSpacing))
     }
 
-    MobileSignalIcon(viewModel = iconModel, color = contentColor)
+    if (state.useLegacyIcons) {
+        LegacyMobileSignalIcon(viewModel = iconModel, color = contentColor)
+    } else {
+        MobileSignalIcon(viewModel = iconModel, color = contentColor)
+    }
 
     if (roaming) {
         Spacer(Modifier.size(spacing))
@@ -152,7 +161,14 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         val paddingTop =
             with(LocalDensity.current) { MobileIconDimensions.RoamingIconPaddingTopSp.toDp() }
         Image(
-            painter = painterResource(R.drawable.stat_sys_roaming_updated),
+            painter =
+                painterResource(
+                    if (state.useLegacyIcons) {
+                        R.drawable.stat_sys_roaming
+                    } else {
+                        R.drawable.stat_sys_roaming_updated
+                    }
+                ),
             contentDescription = stringResource(R.string.data_connection_roaming),
             modifier = Modifier.height(height).offset(y = paddingTop),
             colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
@@ -160,6 +176,86 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         )
     }
 }
+
+/**
+ * Renders the Android 14 style signal triangle from the framework `ic_signal_cellular` level-list,
+ * mirroring the legacy (pre new_status_bar_icons) SignalDrawable: level + 10 selects the 5-bar set,
+ * and a no-internet state cuts out the bottom-right corner to draw the attribution exclamation.
+ */
+@Composable
+private fun LegacyMobileSignalIcon(
+    viewModel: SignalIconModel.CellularTypeIconModel,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val size = with(LocalDensity.current) { MobileIconDimensions.LegacySignalSizeSp.toDp() }
+    val drawable =
+        remember(context) {
+            context.getDrawable(com.android.internal.R.drawable.ic_signal_cellular)?.mutate()
+        }
+    val attributionPath =
+        remember(context) {
+            PathParser()
+                .parsePathString(
+                    context
+                        .getString(com.android.internal.R.string.config_signalAttributionPath)
+                        .trim()
+                )
+                .toPath()
+        }
+    val cutoutWidthFraction =
+        remember(context) {
+            context.resources.getFloat(
+                com.android.internal.R.dimen.config_signalCutoutWidthFraction
+            )
+        }
+    val cutoutHeightFraction =
+        remember(context) {
+            context.resources.getFloat(
+                com.android.internal.R.dimen.config_signalCutoutHeightFraction
+            )
+        }
+    val fiveBars = viewModel.numberOfLevels == 6
+    val maxLevel = if (fiveBars) 5 else 4
+    val drawableLevel =
+        viewModel.level.coerceIn(0, maxLevel) + if (fiveBars) LEGACY_FIVE_BAR_OFFSET else 0
+
+    Canvas(
+        modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    ) {
+        val d = drawable ?: return@Canvas
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        scale(if (rtl) -1f else 1f, 1f) {
+            drawIntoCanvas { canvas ->
+                d.setLevel(drawableLevel)
+                d.setTint(color.toArgb())
+                d.setBounds(0, 0, this.size.width.toInt(), this.size.height.toInt())
+                d.draw(canvas.nativeCanvas)
+            }
+            if (viewModel.showExclamationMark) {
+                val cutX = cutoutWidthFraction * this.size.width / LEGACY_SIGNAL_VIEWPORT
+                val cutY = cutoutHeightFraction * this.size.height / LEGACY_SIGNAL_VIEWPORT
+                drawRect(
+                    color = Color.Transparent,
+                    topLeft = Offset(this.size.width - cutX, this.size.height - cutY),
+                    size = Size(cutX, cutY),
+                    blendMode = BlendMode.Clear,
+                )
+                scale(
+                    scaleX = this.size.width / LEGACY_SIGNAL_VIEWPORT,
+                    scaleY = this.size.height / LEGACY_SIGNAL_VIEWPORT,
+                    pivot = Offset.Zero,
+                ) {
+                    drawPath(attributionPath, color = color)
+                }
+            }
+        }
+    }
+}
+
+private const val LEGACY_SIGNAL_VIEWPORT = 24f
+private const val LEGACY_FIVE_BAR_OFFSET = 10
 
 /** Composable for rendering the mobile signal strength */
 @Composable
@@ -307,4 +403,5 @@ private object MobileIconDimensions {
     val NetworkTypeIconSpacing = 6.sp
     val RoamingIconHeightSp = 10.sp
     val RoamingIconPaddingTopSp = 1.sp
+    val LegacySignalSizeSp = 15.sp
 }

@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.battery.domain.interactor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
 import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
+import com.android.systemui.statusbar.pipeline.shared.data.repository.StatusBarIconStyleRepository
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
@@ -26,7 +27,9 @@ import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
-class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
+class BatteryInteractor
+@Inject
+constructor(repo: BatteryRepository, iconStyleRepository: StatusBarIconStyleRepository) {
     /**
      * The current level in the range of [0-BATTERY_FULL], or null if we don't know the level yet
      */
@@ -82,6 +85,9 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
 
     /** @see [BatteryRepository.isBatteryPercentOutside] */
     val isBatteryPercentOutside = repo.isBatteryPercentOutside
+
+    /** @see [StatusBarIconStyleRepository.useLegacyIcons] */
+    val useLegacyIcons = iconStyleRepository.useLegacyIcons
 
     /**
      * The battery attribution (@see [BatteryAttributionModel]) describes the attribution that best

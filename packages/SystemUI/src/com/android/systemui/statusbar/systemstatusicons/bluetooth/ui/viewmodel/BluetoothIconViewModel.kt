@@ -24,6 +24,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.shared.data.repository.StatusBarIconStyleRepository
 import com.android.systemui.statusbar.policy.bluetooth.domain.interactor.BluetoothConnectionStatusInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
@@ -38,8 +39,11 @@ import kotlinx.coroutines.flow.combine
 @SysUISingleton
 class BluetoothIconViewModel
 @Inject
-constructor(@Application context: Context, interactor: BluetoothConnectionStatusInteractor) :
-    SystemStatusIconViewModel.Default, HydratedActivatable() {
+constructor(
+    @Application context: Context,
+    interactor: BluetoothConnectionStatusInteractor,
+    iconStyleRepository: StatusBarIconStyleRepository,
+) : SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         SystemStatusIconsInCompose.expectInNewMode()
     }
@@ -59,13 +63,22 @@ constructor(@Application context: Context, interactor: BluetoothConnectionStatus
     override val visible: Boolean by
         isBluetoothIconVisible.hydratedStateOf(traceName = null, initialValue = false)
 
+    private val useLegacyIcons: Boolean by
+        iconStyleRepository.useLegacyIcons.hydratedStateOf(traceName = null, initialValue = false)
+
     override val icon: Icon?
         get() = visible.toUiState()
 
     private fun Boolean.toUiState(): Icon? =
         if (this) {
             Icon.Resource(
-                resId = R.drawable.stat_sys_data_bluetooth_connected,
+                resId =
+                    if (useLegacyIcons) {
+                        // Android 14 status bar Bluetooth glyph
+                        R.drawable.ic_bluetooth_connected
+                    } else {
+                        R.drawable.stat_sys_data_bluetooth_connected
+                    },
                 contentDescription =
                     ContentDescription.Resource(R.string.accessibility_bluetooth_connected),
             )

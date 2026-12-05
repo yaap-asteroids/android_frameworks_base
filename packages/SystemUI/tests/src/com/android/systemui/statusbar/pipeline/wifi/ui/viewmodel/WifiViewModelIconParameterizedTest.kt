@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.shared.data.repository.statusBarIconStyleRepository
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.test.filters.SmallTest
@@ -116,6 +117,7 @@ internal class WifiViewModelIconParameterizedTest(private val testCase: TestCase
                     interactor,
                     scope,
                     wifiConstants,
+                    kosmos.statusBarIconStyleRepository,
                 )
 
             val iconFlow = underTest.wifiIcon

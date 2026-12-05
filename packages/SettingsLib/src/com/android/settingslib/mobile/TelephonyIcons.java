@@ -27,6 +27,12 @@ import java.util.Map;
  * Telephony related icons and strings for SysUI and Settings.
  */
 public class TelephonyIcons {
+    /**
+     * Maps each flag-selected data type icon to its Android 14 style counterpart. Must be declared
+     * before the ICON_* fields so it exists while they are initialised.
+     */
+    private static final Map<Integer, Integer> LEGACY_ICONS = new HashMap<>();
+
     public static final int ICON_LTE =
             flagged(R.drawable.ic_lte_mobiledata, R.drawable.ic_lte_mobiledata_updated);
     public static final int ICON_LTE_PLUS =
@@ -63,10 +69,20 @@ public class TelephonyIcons {
 
     /** Make it slightly more obvious which resource we are using */
     private static int flagged(int oldIcon, int newIcon) {
+        LEGACY_ICONS.put(newIcon, oldIcon);
         if (Flags.newStatusBarIcons()) {
             return newIcon;
         }
         return oldIcon;
+    }
+
+    /**
+     * Returns the Android 14 style variant of a data type icon returned by this class, or the icon
+     * itself when it has no legacy variant. Used by the runtime legacy status bar icons toggle.
+     */
+    public static int getLegacyIcon(int icon) {
+        Integer legacy = LEGACY_ICONS.get(icon);
+        return legacy != null ? legacy : icon;
     }
 
     public static final MobileIconGroup CARRIER_NETWORK_CHANGE = new MobileIconGroup(

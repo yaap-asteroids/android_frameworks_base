@@ -74,6 +74,7 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
             model: WifiNetworkModel,
             context: Context,
             showHotspotInfo: Boolean,
+            useLegacyIcons: Boolean = false,
         ): WifiIcon =
             when (model) {
                 is WifiNetworkModel.Unavailable -> Hidden
@@ -81,25 +82,31 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
                 is WifiNetworkModel.CarrierMerged -> Hidden
                 is WifiNetworkModel.Inactive ->
                     Visible(
-                        res = WifiIcons.WIFI_NO_NETWORK,
+                        res =
+                            if (useLegacyIcons) {
+                                WifiIcons.LEGACY_WIFI_NO_NETWORK
+                            } else {
+                                WifiIcons.WIFI_NO_NETWORK
+                            },
                         ContentDescription.Loaded(
                             "${context.getString(WIFI_NO_CONNECTION)},${context.getString(
                                 NO_INTERNET
                             )}"
                         ),
                     )
-                is WifiNetworkModel.Active -> model.toIcon(showHotspotInfo, context)
+                is WifiNetworkModel.Active -> model.toIcon(showHotspotInfo, context, useLegacyIcons)
             }
 
         private fun WifiNetworkModel.Active.toIcon(
             showHotspotInfo: Boolean,
             context: Context,
+            useLegacyIcons: Boolean,
         ): Visible {
             return if (
                 !showHotspotInfo ||
                     this.hotspotDeviceType == WifiNetworkModel.HotspotDeviceType.NONE
             ) {
-                this.toBasicIcon(context)
+                this.toBasicIcon(context, useLegacyIcons)
             } else {
                 val icon =
                     when (this.hotspotDeviceType) {
@@ -126,16 +133,32 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
             }
         }
 
-        private fun WifiNetworkModel.Active.toBasicIcon(context: Context): Visible {
-            val levelDesc =
-                context.getString(WifiIcons.getWifiConnectionStrengthBasedOnFlag()[this.level])
+        private fun WifiNetworkModel.Active.toBasicIcon(
+            context: Context,
+            useLegacyIcons: Boolean,
+        ): Visible {
+            val strengths =
+                if (useLegacyIcons) {
+                    WifiIcons.LEGACY_WIFI_CONNECTION_STRENGTH
+                } else {
+                    WifiIcons.getWifiConnectionStrengthBasedOnFlag()
+                }
+            val fullIcons =
+                if (useLegacyIcons) WifiIcons.LEGACY_WIFI_FULL_ICONS else WifiIcons.WIFI_FULL_ICONS
+            val noInternetIcons =
+                if (useLegacyIcons) {
+                    WifiIcons.LEGACY_WIFI_NO_INTERNET_ICONS
+                } else {
+                    WifiIcons.WIFI_NO_INTERNET_ICONS
+                }
+            val levelDesc = context.getString(strengths[this.level])
             return if (this.showExclamation) {
                 Visible(
-                    WifiIcons.WIFI_NO_INTERNET_ICONS[this.level],
+                    noInternetIcons[this.level],
                     ContentDescription.Loaded("$levelDesc,${context.getString(NO_INTERNET)}"),
                 )
             } else {
-                Visible(WifiIcons.WIFI_FULL_ICONS[this.level], ContentDescription.Loaded(levelDesc))
+                Visible(fullIcons[this.level], ContentDescription.Loaded(levelDesc))
             }
         }
     }

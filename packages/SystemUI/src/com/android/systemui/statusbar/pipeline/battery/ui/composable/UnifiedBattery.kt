@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
+import android.content.Context
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -34,16 +35,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -57,6 +62,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -185,6 +191,14 @@ private fun BatteryIcon(
     showProtection: Boolean = false,
 ) {
     when (batteryStyle) {
+        BatteryViewModel.STYLE_LEGACY ->
+            LegacyBattery(
+                attribution = attribution,
+                levelProvider = levelProvider,
+                colorsProvider = colorsProvider,
+                modifier = modifier,
+                contentDescription = contentDescription,
+            )
         BatteryViewModel.STYLE_CIRCLE ->
             ThickCircleBattery(
                 attribution = attribution,
@@ -205,6 +219,103 @@ private fun BatteryIcon(
                 contentDescription = contentDescription,
                 showProtection = showProtection,
             )
+    }
+}
+
+/** Framework battery meter paths, defined on a [LEGACY_BATTERY_WIDTH]x[LEGACY_BATTERY_HEIGHT] grid. */
+private class LegacyBatteryPaths(context: Context) {
+    private fun parse(context: Context, res: Int): Path =
+        PathParser().parsePathString(context.getString(res).trim()).toPath()
+
+    val perimeter = parse(context, com.android.internal.R.string.config_batterymeterPerimeterPath)
+    val fillMask = parse(context, com.android.internal.R.string.config_batterymeterFillMask)
+    val bolt = parse(context, com.android.internal.R.string.config_batterymeterBoltPath)
+    val plus = parse(context, com.android.internal.R.string.config_batterymeterPowersavePath)
+}
+
+private const val LEGACY_BATTERY_WIDTH = 12f
+private const val LEGACY_BATTERY_HEIGHT = 20f
+/** Fraction of the slot height used by the battery body, matching the A14 13dp-in-16sp sizing. */
+private const val LEGACY_BATTERY_SCALE = 0.82f
+/** Level at and above which the fill reaches the top of the fill mask. */
+private const val LEGACY_BATTERY_FULL_LEVEL = 95
+/** Level at and above which attribution glyphs are cut out of the fill instead of drawn. */
+private const val LEGACY_BATTERY_INVERT_LEVEL = 67
+
+private fun BatteryColors.isError() =
+    this is BatteryColors.DarkTheme.Error || this is BatteryColors.LightTheme.Error
+
+/**
+ * Android 14 style portrait battery, ported from SettingsLib's ThemedBatteryDrawable (single-tone
+ * mode): a solid perimeter with the charge level filling the hollow body from the bottom. Charging
+ * and power save glyphs are drawn solid while the level is low and cut out of the fill once it
+ * covers them. The percentage is always drawn next to the icon by [UnifiedBattery].
+ */
+@Composable
+fun LegacyBattery(
+    attribution: BatteryGlyph?,
+    levelProvider: () -> Int?,
+    colorsProvider: () -> BatteryColors,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "",
+) {
+    val context = LocalContext.current
+    val paths = remember(context) { LegacyBatteryPaths(context) }
+
+    Canvas(
+        modifier = modifier.aspectRatio(LEGACY_BATTERY_WIDTH / LEGACY_BATTERY_HEIGHT),
+        contentDescription = contentDescription,
+    ) {
+        val colors = colorsProvider()
+        val level = (levelProvider() ?: 0).coerceIn(0, BATTERY_FULL)
+        val fillMask = paths.fillMask.getBounds()
+        val fillTop =
+            if (level >= LEGACY_BATTERY_FULL_LEVEL) {
+                fillMask.top
+            } else {
+                fillMask.top + fillMask.height * (1f - level / BATTERY_FULL.toFloat())
+            }
+        val levelPath =
+            Path().apply {
+                addRect(ComposeRect(fillMask.left, fillTop, fillMask.right, fillMask.bottom))
+            }
+        var unified = Path.combine(PathOperation.Union, paths.perimeter, levelPath)
+
+        val glyph =
+            when (attribution) {
+                BatteryGlyph.Bolt -> paths.bolt
+                BatteryGlyph.Plus -> paths.plus
+                else -> null
+            }
+        val invertGlyph = level >= LEGACY_BATTERY_INVERT_LEVEL
+        if (glyph != null) {
+            unified = Path.combine(PathOperation.Difference, unified, glyph)
+        }
+
+        val frameColor = colors.attribution
+        val levelColor = if (colors.isError()) colors.fill else frameColor
+
+        val drawHeight = size.height * LEGACY_BATTERY_SCALE
+        val unit = drawHeight / LEGACY_BATTERY_HEIGHT
+        val drawWidth = LEGACY_BATTERY_WIDTH * unit
+        translate(left = (size.width - drawWidth) / 2f, top = (size.height - drawHeight) / 2f) {
+            scale(scale = unit, pivot = Offset.Zero) {
+                drawPath(unified, color = frameColor)
+                if (levelColor != frameColor) {
+                    clipRect(
+                        left = fillMask.left,
+                        top = fillTop,
+                        right = fillMask.right,
+                        bottom = fillMask.bottom,
+                    ) {
+                        drawPath(unified, color = levelColor)
+                    }
+                }
+                if (glyph != null && !invertGlyph) {
+                    drawPath(glyph, color = frameColor)
+                }
+            }
+        }
     }
 }
 

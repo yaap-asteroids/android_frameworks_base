@@ -37,6 +37,7 @@ class MobileIconStateImpl(viewModel: MobileIconViewModelCommon) :
     override val networkTypeBackground: Icon.Resource? by
         viewModel.networkTypeBackground.hydratedStateOf()
     override val activityInVisible: Boolean by viewModel.activityInVisible.hydratedStateOf(false)
+    override val useLegacyIcons: Boolean by viewModel.useLegacyIcons.hydratedStateOf(false)
     override val activityOutVisible: Boolean by viewModel.activityOutVisible.hydratedStateOf(false)
     override val activityContainerVisible: Boolean by
         viewModel.activityContainerVisible.hydratedStateOf(false)
