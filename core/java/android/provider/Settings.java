@@ -6756,6 +6756,22 @@ public final class Settings {
         public static final String SHOW_BATTERY_PERCENT = "status_bar_show_battery_percent";
 
         /**
+         * Status bar battery icon style: 0 = default bar, 1 = thick circle.
+         */
+        @Hide
+        @Readable
+        public static final String STATUS_BAR_BATTERY_STYLE = "status_bar_battery_style";
+
+        /**
+         * Whether status bar battery percentage renders next to the battery icon (1) instead of
+         * inside it (0).
+         */
+        @Hide
+        @Readable
+        public static final String STATUS_BAR_BATTERY_PERCENT_OUTSIDE =
+                "status_bar_battery_percent_outside";
+
+        /**
          * Whether or not to enable multiple audio focus.
          * When enabled, requires more management by user over application playback activity,
          * for instance pausing media apps when another starts.

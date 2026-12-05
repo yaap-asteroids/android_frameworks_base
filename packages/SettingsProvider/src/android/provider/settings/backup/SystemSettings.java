@@ -91,6 +91,8 @@ public class SystemSettings {
                 Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON,
                 Settings.System.ACCELEROMETER_ROTATION,
                 Settings.System.SHOW_BATTERY_PERCENT,
+                Settings.System.STATUS_BAR_BATTERY_STYLE,
+                Settings.System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE,
                 Settings.System.ALARM_VIBRATION_INTENSITY,
                 Settings.System.MEDIA_VIBRATION_INTENSITY,
                 Settings.System.NOTIFICATION_VIBRATION_INTENSITY,

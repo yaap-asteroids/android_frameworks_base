@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import java.text.NumberFormat
 
 @OptIn(ExperimentalCoroutinesApi::class)
 sealed class BatteryViewModel(
@@ -56,12 +57,24 @@ sealed class BatteryViewModel(
 
     val isCharging: Boolean by interactor.isCharging.hydratedStateOf(initialValue = false)
 
+    val batteryStyle: Int by
+        interactor.statusBarBatteryStyle.hydratedStateOf(initialValue = STYLE_DEFAULT)
+
     /** A [List<BatteryGlyph>] representation of the current [level] */
     private val levelGlyphs: Flow<List<BatteryGlyph>> =
         interactor.level.map { it?.glyphRepresentation() ?: emptyList() }
 
+    private val showInsideGlyphs: Flow<Boolean> =
+        combine(
+            shouldShowPercent,
+            interactor.statusBarBatteryStyle,
+            interactor.isBatteryPercentOutside,
+        ) { showPercent, style, outside ->
+            showPercent && style == STYLE_DEFAULT && !outside
+        }
+
     private val _glyphList: Flow<List<BatteryGlyph>> =
-        shouldShowPercent.flatMapLatest {
+        showInsideGlyphs.flatMapLatest {
             if (it) {
                 levelGlyphs
             } else {
@@ -74,6 +87,22 @@ sealed class BatteryViewModel(
      * percent
      */
     open val glyphList: List<BatteryGlyph> by _glyphList.hydratedStateOf(initialValue = emptyList())
+
+    /** Formatted percentage shown next to the icon when enabled outside the battery icon. */
+    val outsidePercentText: String? by
+        combine(
+                shouldShowPercent,
+                interactor.level,
+                interactor.statusBarBatteryStyle,
+                interactor.isBatteryPercentOutside,
+            ) { showPercent, level, style, outside ->
+                if (showPercent && level != null && (outside || style == STYLE_CIRCLE)) {
+                    NumberFormat.getPercentInstance().format(level / 100.0)
+                } else {
+                    null
+                }
+            }
+            .hydratedStateOf(initialValue = null)
 
     /** The current attribution, if any */
     protected val attributionGlyph: Flow<BatteryGlyph?> =
@@ -260,6 +289,9 @@ sealed class BatteryViewModel(
 
         /** Resource id used to identify battery composable view in SysUI tests */
         const val TEST_TAG = "battery"
+
+        const val STYLE_DEFAULT = 0
+        const val STYLE_CIRCLE = 1
 
         fun Int.glyphRepresentation(): List<BatteryGlyph> = toString().map { it.toGlyph() }
 

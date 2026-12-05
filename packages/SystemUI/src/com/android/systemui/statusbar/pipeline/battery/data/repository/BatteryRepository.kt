@@ -77,6 +77,12 @@ interface BatteryRepository {
      */
     val isShowBatteryPercentSettingEnabled: StateFlow<Boolean>
 
+    /** [Settings.System.STATUS_BAR_BATTERY_STYLE]. 0 = default bar, 1 = thick circle. */
+    val statusBarBatteryStyle: StateFlow<Int>
+
+    /** [Settings.System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE]. */
+    val isBatteryPercentOutside: StateFlow<Boolean>
+
     /**
      * If available, this flow yields a string that describes the approximate time remaining for the
      * current battery charge and usage information. While subscribed, the estimate is updated every
@@ -266,6 +272,23 @@ constructor(
             )
             .stateIn(scope, SharingStarted.Lazily, default)
     }
+
+    override val statusBarBatteryStyle =
+        settingsRepository
+            .intSetting(name = Settings.System.STATUS_BAR_BATTERY_STYLE, defaultValue = 0)
+            .flowOn(bgDispatcher)
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Lazily, 0)
+
+    override val isBatteryPercentOutside =
+        settingsRepository
+            .boolSetting(
+                name = Settings.System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE,
+                defaultValue = false,
+            )
+            .flowOn(bgDispatcher)
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Lazily, false)
 
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {

@@ -247,4 +247,27 @@ class BatteryViewModelBasedOnSettingTest : SysuiTestCase() {
 
             assertThat(underTest.level).isNull()
         }
+
+    @Test
+    fun percentOutsideSetting_hidesInsideGlyphsAndShowsOutsideText() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
+            fakeSystemSettingsRepository.setInt(Settings.System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE, 1)
+            batteryController.fake._level = 73
+
+            assertThat(underTest.glyphList).isEmpty()
+            assertThat(underTest.outsidePercentText).isNotNull()
+        }
+
+    @Test
+    fun circleBatteryStyle_placesPercentOutsideWhenEnabled() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
+            fakeSystemSettingsRepository.setInt(Settings.System.STATUS_BAR_BATTERY_STYLE, 1)
+            batteryController.fake._level = 64
+
+            assertThat(underTest.batteryStyle).isEqualTo(BatteryViewModel.STYLE_CIRCLE)
+            assertThat(underTest.glyphList).isEmpty()
+            assertThat(underTest.outsidePercentText).isNotNull()
+        }
 }

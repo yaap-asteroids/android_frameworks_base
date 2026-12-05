@@ -18,11 +18,18 @@ package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -31,11 +38,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
@@ -97,21 +110,172 @@ fun UnifiedBattery(
         }
     }
 
-    BatteryLayout(
-        attribution = viewModel.attribution,
-        levelProvider = { viewModel.level },
-        isFullProvider = { viewModel.isFull },
-        glyphsProvider = { viewModel.glyphList },
-        colorsProvider = colorProvider,
-        modifier =
-            modifier.sysuiResTag(BatteryViewModel.TEST_TAG).onLayoutRectChanged {
-                relativeLayoutBounds ->
-                bounds =
-                    with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
-            },
-        contentDescription = viewModel.contentDescription.load() ?: "",
-        showProtection = showProtection,
-    )
+    val containerModifier =
+        modifier.sysuiResTag(BatteryViewModel.TEST_TAG).onLayoutRectChanged { relativeLayoutBounds ->
+            bounds = with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
+        }
+    val description = viewModel.contentDescription.load() ?: ""
+    val outsidePercentText = viewModel.outsidePercentText
+
+    if (outsidePercentText != null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.5.dp),
+            modifier = containerModifier,
+        ) {
+            BatteryIcon(
+                batteryStyle = viewModel.batteryStyle,
+                attribution = viewModel.attribution,
+                levelProvider = { viewModel.level },
+                isFullProvider = { viewModel.isFull },
+                glyphsProvider = { viewModel.glyphList },
+                colorsProvider = colorProvider,
+                modifier = Modifier.fillMaxHeight(),
+                contentDescription = description,
+                showProtection = showProtection,
+            )
+            Text(
+                text = outsidePercentText,
+                color = colorProvider().attribution,
+                style =
+                    BatteryViewModel.getStatusBarBatteryTextStyle()
+                        .copy(
+                            fontFeatureSettings = "tnum",
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            lineHeightStyle =
+                                LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both,
+                                ),
+                        ),
+                maxLines = 1,
+                modifier =
+                    Modifier.wrapContentHeight(
+                            align = Alignment.CenterVertically,
+                            unbounded = true,
+                        )
+                        .semantics { hideFromAccessibility() },
+            )
+        }
+    } else {
+        BatteryIcon(
+            batteryStyle = viewModel.batteryStyle,
+            attribution = viewModel.attribution,
+            levelProvider = { viewModel.level },
+            isFullProvider = { viewModel.isFull },
+            glyphsProvider = { viewModel.glyphList },
+            colorsProvider = colorProvider,
+            modifier = containerModifier,
+            contentDescription = description,
+            showProtection = showProtection,
+        )
+    }
+}
+
+@Composable
+private fun BatteryIcon(
+    batteryStyle: Int,
+    attribution: BatteryGlyph?,
+    levelProvider: () -> Int?,
+    isFullProvider: () -> Boolean,
+    glyphsProvider: () -> List<BatteryGlyph>,
+    colorsProvider: () -> BatteryColors,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "",
+    showProtection: Boolean = false,
+) {
+    when (batteryStyle) {
+        BatteryViewModel.STYLE_CIRCLE ->
+            ThickCircleBattery(
+                attribution = attribution,
+                levelProvider = levelProvider,
+                isFullProvider = isFullProvider,
+                colorsProvider = colorsProvider,
+                modifier = modifier,
+                contentDescription = contentDescription,
+            )
+        else ->
+            BatteryLayout(
+                attribution = attribution,
+                levelProvider = levelProvider,
+                isFullProvider = isFullProvider,
+                glyphsProvider = glyphsProvider,
+                colorsProvider = colorsProvider,
+                modifier = modifier,
+                contentDescription = contentDescription,
+                showProtection = showProtection,
+            )
+    }
+}
+
+@Composable
+fun ThickCircleBattery(
+    attribution: BatteryGlyph?,
+    levelProvider: () -> Int?,
+    isFullProvider: () -> Boolean,
+    colorsProvider: () -> BatteryColors,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "",
+) {
+    Canvas(modifier = modifier.aspectRatio(1f), contentDescription = contentDescription) {
+        // Match the optical cap-height of adjacent status bar glyphs (13/15 of slot height).
+        val diameter = size.minDimension * 0.88f
+        val strokeWidth = diameter * 0.22f
+        val arcSize = diameter - strokeWidth
+        if (arcSize <= 0f) return@Canvas
+
+        val topLeft = Offset((size.width - arcSize) / 2f, (size.height - arcSize) / 2f)
+        val level = (levelProvider() ?: 0).coerceIn(0, BATTERY_FULL)
+        val isFull = isFullProvider()
+        val colors = colorsProvider()
+
+        if (isFull) {
+            drawArc(
+                color = colors.fill,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = Size(arcSize, arcSize),
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            )
+        } else {
+            drawArc(
+                color = colors.backgroundOnly,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = Size(arcSize, arcSize),
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            )
+            if (level > 0) {
+                drawArc(
+                    color = colors.fill,
+                    startAngle = -90f,
+                    sweepAngle = (level / BATTERY_FULL.toFloat()) * 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = Size(arcSize, arcSize),
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+        }
+
+        attribution?.let { attr ->
+            val innerBox = (diameter - strokeWidth * 2f) * 0.72f
+            if (innerBox > 0f) {
+                val glyphScale = attr.scaleTo(innerBox, innerBox)
+                val glyphWidth = attr.width * glyphScale
+                val glyphHeight = attr.height * glyphScale
+                translate(left = (size.width - glyphWidth) / 2f, top = (size.height - glyphHeight) / 2f) {
+                    scale(scale = glyphScale, pivot = Offset.Zero) {
+                        drawPath(attr.path, color = colors.attribution)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
