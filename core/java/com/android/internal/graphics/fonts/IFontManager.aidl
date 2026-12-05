@@ -34,4 +34,11 @@ interface IFontManager {
     int updateFontFamily(in List<FontUpdateRequest> request, int baseVersion);
 
     int updateFontFallbacks(in List<FontUpdateRequest> fallbackRequests);
+
+    @EnforcePermission("WRITE_SECURE_SETTINGS")
+    boolean setOhMyFontConfig(String configJson);
+
+    String getOhMyFontConfig();
+
+    String getOhMyFontOtl();
 }

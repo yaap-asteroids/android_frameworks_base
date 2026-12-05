@@ -4501,6 +4501,11 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
         if (attributes.mFontFeatureSettings != null) {
             setFontFeatureSettings(attributes.mFontFeatureSettings);
+        } else if (mTextPaint.getFontFeatureSettings() == null) {
+            final String omfOtl = getOmfFontFeatureSettings();
+            if (!omfOtl.isEmpty()) {
+                setFontFeatureSettings(omfOtl);
+            }
         }
 
         if (attributes.mFontVariationSettings != null) {
@@ -5183,6 +5188,35 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     @Nullable
     public String getFontFeatureSettings() {
         return mTextPaint.getFontFeatureSettings();
+    }
+
+    private static volatile String sOmfOtl;
+
+    @NonNull
+    private static String getOmfFontFeatureSettings() {
+        String cached = sOmfOtl;
+        if (cached != null) {
+            return cached;
+        }
+        String resolved = "";
+        try {
+            final android.os.IBinder binder =
+                    android.os.ServiceManager.getService(Context.FONT_SERVICE);
+            if (binder != null) {
+                final com.android.internal.graphics.fonts.IFontManager fm =
+                        com.android.internal.graphics.fonts.IFontManager.Stub.asInterface(binder);
+                if (fm != null) {
+                    final String otl = fm.getOhMyFontOtl();
+                    if (otl != null) {
+                        resolved = otl;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            resolved = "";
+        }
+        sOmfOtl = resolved;
+        return resolved;
     }
 
     /**

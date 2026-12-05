@@ -121,6 +121,44 @@ public final class FontManagerService extends IFontManager.Stub {
         }
     }
 
+    @android.annotation.EnforcePermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
+    @Override
+    public boolean setOhMyFontConfig(@Nullable String configJson) {
+        super.setOhMyFontConfig_enforcePermission();
+        synchronized (mUpdatableFontDirLock) {
+            OhMyFontOverlay.Config saved = OhMyFontOverlay.saveConfig(configJson);
+            if (saved == null) {
+                return false;
+            }
+            mOmfConfig = saved;
+            updateSerializedFontMap();
+            return true;
+        }
+    }
+
+    @Override
+    public @NonNull String getOhMyFontConfig() {
+        synchronized (mUpdatableFontDirLock) {
+            if (mOmfConfig == null) {
+                mOmfConfig = mIsSafeMode
+                        ? new OhMyFontOverlay.Config() : OhMyFontOverlay.loadConfig();
+            }
+            return mOmfConfig.toJson().toString();
+        }
+    }
+
+    @Override
+    public @NonNull String getOhMyFontOtl() {
+        synchronized (mUpdatableFontDirLock) {
+            if (mOmfConfig == null) {
+                mOmfConfig = mIsSafeMode
+                        ? new OhMyFontOverlay.Config() : OhMyFontOverlay.loadConfig();
+            }
+            return OhMyFontOverlay.getActiveOtl(mOmfConfig);
+        }
+    }
+
     private static void closeFileDescriptors(@Nullable List<FontUpdateRequest> requests) {
         // Make sure we close every passed FD, even if 'requests' is constructed incorrectly and
         // some fields are null.
@@ -246,6 +284,10 @@ public final class FontManagerService extends IFontManager.Stub {
     @Nullable
     private UpdatableFontDir mUpdatableFontDir;
 
+    @GuardedBy("mUpdatableFontDirLock")
+    @Nullable
+    private OhMyFontOverlay.Config mOmfConfig;
+
     // mSerializedFontMapLock can be acquired while holding mUpdatableFontDirLock.
     // mUpdatableFontDirLock should not be newly acquired while holding mSerializedFontMapLock.
     private final Object mSerializedFontMapLock = new Object();
@@ -262,6 +304,7 @@ public final class FontManagerService extends IFontManager.Stub {
         if (safeMode) {
             Slog.i(TAG, "Entering safe mode. Deleting all font updates.");
             UpdatableFontDir.deleteAllFiles(new File(FONT_FILES_DIR), new File(CONFIG_XML_FILE));
+            OhMyFontOverlay.clearConfig();
         }
         mContext = context;
         mIsSafeMode = safeMode;
@@ -270,11 +313,12 @@ public final class FontManagerService extends IFontManager.Stub {
         SystemServerInitThreadPool.submit(() -> {
             initialize();
 
-            // Set system font map only if there is updatable font directory.
-            // If there is no updatable font directory, `initialize` will have already loaded
-            // the system font map, so there's no need to set the system font map again here.
+            // Set system font map if updatable font directory or OMF overlay is active.
+            // Otherwise `initialize` will have already loaded the preinstalled system font map.
             synchronized (mUpdatableFontDirLock) {
-                if  (mUpdatableFontDir != null) {
+                if (mUpdatableFontDir != null
+                        || (mOmfConfig != null && mOmfConfig.enabled
+                        && OhMyFontOverlay.areFontFilesAvailable())) {
                     setSystemFontMap();
                 }
             }
@@ -369,10 +413,16 @@ public final class FontManagerService extends IFontManager.Stub {
 
     private void initialize() {
         synchronized (mUpdatableFontDirLock) {
+            mOmfConfig = mIsSafeMode
+                    ? new OhMyFontOverlay.Config() : OhMyFontOverlay.loadConfig();
             mUpdatableFontDir = createUpdatableFontDir();
             if (mUpdatableFontDir == null) {
-                // If fs-verity is not supported, load preinstalled system font map and use it
-                // for all apps.
+                if (mOmfConfig.enabled && OhMyFontOverlay.areFontFilesAvailable()) {
+                    updateSerializedFontMap();
+                    return;
+                }
+                // If fs-verity is not supported and OMF is disabled, load preinstalled system
+                // font map and use it for all apps.
                 Typeface.loadPreinstalledSystemFontMap();
                 setSerializedFontMap(serializeSystemServerFontMap());
                 return;
@@ -493,8 +543,18 @@ public final class FontManagerService extends IFontManager.Stub {
         synchronized (mGenericFamilyMap) {
             genericFamilyMapCopy = new ArrayList<>(mGenericFamilyMap);
         }
-        SharedMemory serializedFontMap = serializeFontMap(
-                getSystemFontConfig(), genericFamilyMapCopy);
+        final OhMyFontOverlay.Config omfConfig;
+        final FontConfig baseConfig;
+        synchronized (mUpdatableFontDirLock) {
+            omfConfig = mOmfConfig;
+            baseConfig = getSystemFontConfig();
+        }
+        final FontConfig effectiveConfig = OhMyFontOverlay.apply(baseConfig, omfConfig);
+        SharedMemory serializedFontMap = serializeFontMap(effectiveConfig, genericFamilyMapCopy);
+        if (serializedFontMap == null && effectiveConfig != baseConfig) {
+            Slog.w(TAG, "OMF font map serialization failed; retrying with stock FontConfig.");
+            serializedFontMap = serializeFontMap(baseConfig, genericFamilyMapCopy);
+        }
         if (serializedFontMap == null) {
             // Fallback to the preloaded config.
             serializedFontMap = serializeSystemServerFontMap();
