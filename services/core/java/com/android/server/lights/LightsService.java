@@ -649,9 +649,10 @@ public class LightsService extends SystemService {
                 return false;
             }
 
-            // Reset the static color to Black to clear state when we have an effect. This has to be
-            // different than '0' to allow the end of the session to send a "turnOff" request.
+            // Reset the static color to Black and mark uninitialized so any static state (0 or
+            // Color.BLACK) after an effect still reaches the HAL to stop it.
             mColor = Color.BLACK;
+            mInitialized = false;
 
             // If the configuration is different from the last configuration the effect needs to be
             // sent down to the HAL, so return true to let the service know it needs to do it.
