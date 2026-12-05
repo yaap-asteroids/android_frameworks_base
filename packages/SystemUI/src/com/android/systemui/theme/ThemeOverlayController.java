@@ -535,6 +535,19 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         mBroadcastDispatcher.registerReceiver(mBroadcastReceiver, filter, mMainExecutor,
                 UserHandle.ALL);
         mSecureSettings.registerContentObserverForUserSync(
+                Settings.Secure.SYSTEM_BLACK_THEME,
+                false,
+                new ContentObserver(mBgHandler) {
+                    @Override
+                    public void onChange(boolean selfChange, Collection<Uri> collection, int flags,
+                            int userId) {
+                        if (mCurrentUser == userId) {
+                            reevaluateSystemTheme(true /* forceReload */);
+                        }
+                    }
+                },
+                UserHandle.USER_ALL);
+        mSecureSettings.registerContentObserverForUserSync(
                 Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES,
                 false,
                 new ContentObserver(mBgHandler) {
@@ -741,7 +754,20 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         dynamicColors.putAll(DynamicColors.getAllDynamicColorsMapped());
         dynamicColors.putAll(DynamicColors.getCustomColorsMapped());
         assignColorsToOverlay(mDynamicOverlay, dynamicColors);
+        if (mSecureSettings.getIntForUser(Settings.Secure.SYSTEM_BLACK_THEME, 0,
+                mCurrentUser) == 1) {
+            // Higher surface containers keep their tone so cards stay distinguishable.
+            for (String name : BLACK_THEME_SURFACES) {
+                mDynamicOverlay.setResourceValue("android:color/system_" + name + "_dark",
+                        TYPE_INT_COLOR_ARGB8, Color.BLACK, null);
+            }
+        }
     }
+
+    private static final String[] BLACK_THEME_SURFACES = {
+            "background", "surface", "surface_dim", "surface_container_lowest",
+            "surface_container_low",
+    };
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
             Map<String, DynamicColor> colors) {

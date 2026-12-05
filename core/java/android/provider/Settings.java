@@ -14504,6 +14504,13 @@ public final class Settings {
         @Readable
         public static final String QS_BRIGHTNESS_POSITION_BOTTOM =
                 "qs_brightness_position_bottom";
+
+        /**
+         * Whether dark theme uses pure black surfaces instead of the dynamic dark palette.
+         */
+        @Hide
+        @Readable
+        public static final String SYSTEM_BLACK_THEME = "system_black_theme";
     }
 
     /**

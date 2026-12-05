@@ -376,5 +376,6 @@ public class SecureSettings {
         Settings.Secure.GPHOTOS_SPOOF,
         Settings.Secure.QS_SHOW_BRIGHTNESS,
         Settings.Secure.QS_BRIGHTNESS_POSITION_BOTTOM,
+        Settings.Secure.SYSTEM_BLACK_THEME,
     };
 }

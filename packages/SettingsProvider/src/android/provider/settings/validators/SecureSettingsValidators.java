@@ -597,5 +597,6 @@ public class SecureSettingsValidators {
         VALIDATORS.put(Secure.GPHOTOS_SPOOF, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Secure.QS_SHOW_BRIGHTNESS, new InclusiveIntegerRangeValidator(0, 2));
         VALIDATORS.put(Secure.QS_BRIGHTNESS_POSITION_BOTTOM, BOOLEAN_VALIDATOR);
+        VALIDATORS.put(Secure.SYSTEM_BLACK_THEME, BOOLEAN_VALIDATOR);
     }
 }
