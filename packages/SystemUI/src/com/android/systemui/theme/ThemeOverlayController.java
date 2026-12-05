@@ -756,7 +756,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         assignColorsToOverlay(mDynamicOverlay, dynamicColors);
         if (mSecureSettings.getIntForUser(Settings.Secure.SYSTEM_BLACK_THEME, 0,
                 mCurrentUser) == 1) {
-            // Higher surface containers keep their tone so cards stay distinguishable.
+            // Window backgrounds (DeviceDefault and SettingsLib colorBackground) use
+            // surface_container, so it must go black too. surface_container_high/highest and
+            // surface_bright keep their tone so cards stay distinguishable.
             for (String name : BLACK_THEME_SURFACES) {
                 mDynamicOverlay.setResourceValue("android:color/system_" + name + "_dark",
                         TYPE_INT_COLOR_ARGB8, Color.BLACK, null);
@@ -766,7 +768,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
 
     private static final String[] BLACK_THEME_SURFACES = {
             "background", "surface", "surface_dim", "surface_container_lowest",
-            "surface_container_low",
+            "surface_container_low", "surface_container",
     };
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
@@ -1063,5 +1065,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         pw.println("mAcceptColorEvents=" + mAcceptColorEvents);
         pw.println("mDeferredThemeEvaluation=" + mDeferredThemeEvaluation);
         pw.println("mThemeStyle=" + mThemeStyle);
+        pw.println("blackTheme=" + mSecureSettings.getIntForUser(
+                Settings.Secure.SYSTEM_BLACK_THEME, 0, mCurrentUser));
     }
 }
