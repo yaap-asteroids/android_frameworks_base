@@ -26,6 +26,7 @@ import android.service.quicksettings.Tile.STATE_INACTIVE
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,9 +60,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -124,6 +128,10 @@ private val TileViewModel.traceName
 
 internal val LocalUseCircularQsTileShapes = compositionLocalOf { false }
 internal val LocalCircularQsTileSize = compositionLocalOf { 72 }
+internal const val QS_TILE_ACCENT_DEFAULT = 0
+internal const val QS_TILE_ACCENT_FULL = 1
+internal const val QS_TILE_ACCENT_GRADIENT = 2
+internal val LocalQsTileAccentStyle = compositionLocalOf { QS_TILE_ACCENT_DEFAULT }
 
 /**
  * This composable function is responsible for rendering a tile based on the provided
@@ -191,6 +199,12 @@ fun ContentScope.Tile(
         val circularIconTile = LocalUseCircularQsTileShapes.current && iconOnly
         val tileHeight = TileHeight
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
+        val useGradient =
+            LocalQsTileAccentStyle.current == QS_TILE_ACCENT_GRADIENT &&
+                uiState.visualState == STATE_ACTIVE
+        val gradientAlpha by
+            animateFloatAsState(if (useGradient) 1f else 0f, label = "QSTileGradientAlpha")
+        val gradientBrush = TileDefaults.activeGradientBrush()
         val isDualTarget = uiState.handlesToggleClick
         val interactionSource = remember { MutableInteractionSource() }
 
@@ -336,6 +350,12 @@ fun ContentScope.Tile(
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
                     enabled = isTileEnabled,
+                    modifier =
+                        Modifier.thenIf(gradientAlpha > 0f) {
+                            Modifier.drawBehind {
+                                drawRect(brush = gradientBrush, alpha = gradientAlpha)
+                            }
+                        },
                 ) {
                     val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
                     if (iconOnly) {
@@ -595,14 +615,33 @@ private object TileDefaults {
     /** An active tile with dual target only show the active color on the icon */
     @Composable
     @ReadOnlyComposable
-    fun activeDualTargetTileColors(): TileColors =
-        TileColors(
+    fun activeDualTargetTileColors(): TileColors {
+        if (LocalQsTileAccentStyle.current != QS_TILE_ACCENT_DEFAULT) {
+            return TileColors(
+                background = MaterialTheme.colorScheme.primary,
+                iconBackground = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f),
+                label = MaterialTheme.colorScheme.onPrimary,
+                secondaryLabel = MaterialTheme.colorScheme.onPrimary,
+                icon = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
+        return TileColors(
             background = LocalAndroidColorScheme.current.surfaceEffect1,
             iconBackground = MaterialTheme.colorScheme.primary,
             label = MaterialTheme.colorScheme.onSurface,
             secondaryLabel = MaterialTheme.colorScheme.onSurface,
             icon = MaterialTheme.colorScheme.onPrimary,
         )
+    }
+
+    @Composable
+    @ReadOnlyComposable
+    fun activeGradientBrush(): Brush {
+        val primary = MaterialTheme.colorScheme.primary
+        // Blend primary toward tertiary so Monet gradients stay vivid while preserving onPrimary text contrast.
+        val end = lerp(primary, MaterialTheme.colorScheme.tertiary, 0.72f)
+        return Brush.linearGradient(colors = listOf(primary, end))
+    }
 
     @Composable
     @ReadOnlyComposable

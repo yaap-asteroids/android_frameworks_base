@@ -53,6 +53,10 @@ import com.android.systemui.haptics.msdl.tileHapticsViewModelFactory
 import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.FakeQSTile
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalQsTileAccentStyle
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.QS_TILE_ACCENT_DEFAULT
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.QS_TILE_ACCENT_FULL
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.QS_TILE_ACCENT_GRADIENT
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.Tile
 import com.android.systemui.qs.panels.ui.viewmodel.BounceableTileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
@@ -169,6 +173,39 @@ class TileTest : SysuiTestCase() {
             InteractableFakeQSTile.Interaction.SECONDARY_CLICK,
             InteractableFakeQSTile.Interaction.CLICK,
         ).inOrder()
+    }
+
+    @Test
+    fun activeTileAccentStyle_tracksSettingAndPreservesDualTargetClicks() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(
+            QSTile.State().apply {
+                label = "Internet"
+                contentDescription = "InternetToggle"
+                state = android.service.quicksettings.Tile.STATE_ACTIVE
+                handlesSecondaryClick = true
+            }
+        )
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("internet"), Expandable())
+        var observedStyle = -1
+        composeRule.setContent {
+            CircularQsTileSettings(settings) {
+                observedStyle = LocalQsTileAccentStyle.current
+            }
+            TestTile(viewModel, iconOnly = false)
+        }
+        assertThat(observedStyle).isEqualTo(QS_TILE_ACCENT_DEFAULT)
+
+        runBlocking { settings.setInt(Settings.System.QS_TILE_ACCENT_STYLE, QS_TILE_ACCENT_FULL) }
+        composeRule.waitForIdle()
+        assertThat(observedStyle).isEqualTo(QS_TILE_ACCENT_FULL)
+
+        runBlocking { settings.setInt(Settings.System.QS_TILE_ACCENT_STYLE, QS_TILE_ACCENT_GRADIENT) }
+        composeRule.waitForIdle()
+        assertThat(observedStyle).isEqualTo(QS_TILE_ACCENT_GRADIENT)
+
+        composeRule.onNodeWithText("Internet").performClick()
+        assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.CLICK)
     }
 
     @Test

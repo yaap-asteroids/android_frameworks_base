@@ -6787,6 +6787,14 @@ public final class Settings {
         public static final String QS_TILES_CIRCULAR_SIZE = "qs_tiles_circular_size";
 
         /**
+         * Active QS tile accent style: 0 = default, 1 = full accent on all active tiles,
+         * 2 = vibrant Monet gradient on all active tiles.
+         */
+        @Hide
+        @Readable
+        public static final String QS_TILE_ACCENT_STYLE = "qs_tile_accent_style";
+
+        /**
          * Whether the QS brightness slider uses the rounded pill style.
          */
         @Hide
