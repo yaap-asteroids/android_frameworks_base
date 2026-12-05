@@ -494,6 +494,7 @@ private fun ContentScope.QuickSettingsLayout(
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
             showMedia = qsContainerViewModel.showMedia,
+            brightnessBottom = qsContainerViewModel.isBrightnessSliderBottom,
             shadeComponentsViewModel = shadeComponentsViewModel,
             media = {
                 Media(
@@ -532,7 +533,11 @@ private fun ContentScope.QuickSettingsLayout(
                             )
                             if (contentViewModel.isNightLightButtonVisible) {
                                 Spacer(Modifier.width(8.dp))
-                                NightLightButton(viewModel = contentViewModel)
+                                NightLightButton(
+                                    viewModel = contentViewModel,
+                                    roundedSlider =
+                                        qsContainerViewModel.brightnessSliderViewModel.roundedSlider,
+                                )
                             }
                         }
                     }
@@ -542,7 +547,9 @@ private fun ContentScope.QuickSettingsLayout(
                     val volumeSliderState by
                         volumeSliderViewModel.slider.collectAsStateWithLifecycle()
 
-                    VerticalSeparator(QuickSettingsShade.Dimensions.VolumeSliderExtraPadding)
+                    if (qsContainerViewModel.isBrightnessSliderVisible) {
+                        VerticalSeparator(QuickSettingsShade.Dimensions.VolumeSliderExtraPadding)
+                    }
                     Box(
                         Modifier.systemGestureExclusionInShade(
                             enabled = { layoutState.transitionState is TransitionState.Idle }
@@ -623,6 +630,7 @@ private fun ContentScope.QuickSettingsLayout(
 private fun ContentScope.QuickSettingsLayoutContent(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     showMedia: Boolean,
+    brightnessBottom: Boolean,
     shadeComponentsViewModel: QsShadeComponentsViewModel?,
     media: @Composable ColumnScope.() -> Unit,
     sliders: @Composable ColumnScope.() -> Unit,
@@ -639,6 +647,7 @@ private fun ContentScope.QuickSettingsLayoutContent(
             buildNumberViewModel = buildNumberViewModel,
             ordering = shadeComponentsViewModel.qsShadeComponents,
             showMedia = showMedia,
+            brightnessBottom = brightnessBottom,
             media = media,
             sliders = sliders,
             tiles = tiles,
@@ -648,6 +657,7 @@ private fun ContentScope.QuickSettingsLayoutContent(
         LegacyQuickSettingsLayoutContent(
             buildNumberViewModel = buildNumberViewModel,
             showMedia = showMedia,
+            brightnessBottom = brightnessBottom,
             media = media,
             sliders = sliders,
             tiles = tiles,
@@ -661,12 +671,19 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
     buildNumberViewModel: BuildNumberViewModel,
     ordering: QsShadeComponentOrdering,
     showMedia: Boolean,
+    brightnessBottom: Boolean,
     media: @Composable ColumnScope.() -> Unit,
     sliders: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val elements = ordering.elements
+    val elements =
+        if (brightnessBottom && QsShadeComponent.BRIGHTNESS in ordering.elements) {
+            ordering.elements.filterNot { it == QsShadeComponent.BRIGHTNESS } +
+                QsShadeComponent.BRIGHTNESS
+        } else {
+            ordering.elements
+        }
 
     // We limit the tiles grid height if it's not the last element to avoid pushing the following
     // components out of view.
@@ -697,6 +714,7 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
     OrderedQuickSettingsLayoutContent(
         ordering = ordering,
         showMedia = showMedia,
+        brightnessBottom = brightnessBottom,
         media = media,
         sliders = sliders,
         tiles = {
@@ -723,6 +741,7 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
 private fun ContentScope.LegacyQuickSettingsLayoutContent(
     buildNumberViewModel: BuildNumberViewModel,
     showMedia: Boolean,
+    brightnessBottom: Boolean,
     media: @Composable ColumnScope.() -> Unit,
     sliders: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
@@ -738,11 +757,17 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
             VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
         }
 
-        sliders()
-
-        VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+        if (!brightnessBottom) {
+            sliders()
+            VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+        }
 
         tiles()
+
+        if (brightnessBottom) {
+            VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+            sliders()
+        }
 
         if (buildNumberViewModel.buildNumber != null) {
             VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
@@ -785,14 +810,20 @@ private fun FadingHorizontalDivider(visible: Boolean, modifier: Modifier = Modif
 @Composable
 private fun NightLightButton(
     viewModel: QuickSettingsShadeOverlayContentViewModel,
+    roundedSlider: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val isNightLightActivated = viewModel.isNightLightActivated
+    val buttonSize =
+        if (roundedSlider) {
+            QuickSettingsShade.Dimensions.brightnessSliderDimensions.thumbHeight
+        } else {
+            QuickSettingsShade.Dimensions.brightnessSliderDimensions.trackHeight
+        }
     IconToggleButton(
         checked = isNightLightActivated,
         onCheckedChange = { viewModel.toggleNightLight() },
-        modifier =
-            modifier.size(QuickSettingsShade.Dimensions.brightnessSliderDimensions.trackHeight),
+        modifier = modifier.size(buttonSize),
         colors =
             IconButtonDefaults.iconToggleButtonColors(
                 containerColor = LocalAndroidColorScheme.current.surfaceEffect1,

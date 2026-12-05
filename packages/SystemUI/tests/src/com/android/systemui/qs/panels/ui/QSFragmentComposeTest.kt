@@ -90,6 +90,28 @@ class QSFragmentComposeTest : SysuiTestCase() {
     }
 
     @Test
+    fun portraitLayout_qs_brightnessBottom() {
+        composeTestRule.setContent {
+            QuickSettingsLayout(
+                brightness = { Brightness() },
+                tiles = { Tiles(TILES_HEIGHT_PORTRAIT) },
+                media = { Media() },
+                mediaInRow = false,
+                brightnessBottom = true,
+            )
+        }
+
+        composeTestRule.waitForIdle()
+
+        val brightnessBounds = composeTestRule.onNodeWithTag(BRIGHTNESS).getBoundsInRoot()
+        val tilesBounds = composeTestRule.onNodeWithTag(TILES).getBoundsInRoot()
+        val mediaBounds = composeTestRule.onNodeWithTag(MEDIA).getBoundsInRoot()
+
+        assertThat(tilesBounds.bottom).isLessThan(mediaBounds.top)
+        assertThat(mediaBounds.bottom).isLessThan(brightnessBounds.top)
+    }
+
+    @Test
     fun portraitLayout_qs() {
         composeTestRule.setContent {
             QuickSettingsLayout(
@@ -148,6 +170,28 @@ class QSFragmentComposeTest : SysuiTestCase() {
         assertThat((tilesBounds.width - mediaBounds.width).abs()).isAtMost(1.dp)
         // Vertically centered
         assertThat((tilesBounds.centerY - mediaBounds.centerY).abs()).isAtMost(1.dp)
+    }
+
+    @Test
+    fun portraitLayout_qs_brightnessBottom() {
+        composeTestRule.setContent {
+            QuickSettingsLayout(
+                brightness = { Brightness() },
+                tiles = { Tiles(TILES_HEIGHT_PORTRAIT) },
+                media = { Media() },
+                mediaInRow = false,
+                brightnessBottom = true,
+            )
+        }
+
+        composeTestRule.waitForIdle()
+
+        val brightnessBounds = composeTestRule.onNodeWithTag(BRIGHTNESS).getBoundsInRoot()
+        val tilesBounds = composeTestRule.onNodeWithTag(TILES).getBoundsInRoot()
+        val mediaBounds = composeTestRule.onNodeWithTag(MEDIA).getBoundsInRoot()
+
+        assertThat(tilesBounds.bottom).isLessThan(mediaBounds.top)
+        assertThat(mediaBounds.bottom).isLessThan(brightnessBounds.top)
     }
 
     private companion object {

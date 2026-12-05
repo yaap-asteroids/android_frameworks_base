@@ -95,6 +95,7 @@ public class SystemSettings {
                 Settings.System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE,
                 Settings.System.QS_TILES_CIRCULAR,
                 Settings.System.QS_TILES_CIRCULAR_SIZE,
+                Settings.System.QS_BRIGHTNESS_SLIDER_ROUND,
                 Settings.System.ALARM_VIBRATION_INTENSITY,
                 Settings.System.MEDIA_VIBRATION_INTENSITY,
                 Settings.System.NOTIFICATION_VIBRATION_INTENSITY,

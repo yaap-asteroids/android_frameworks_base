@@ -305,6 +305,12 @@ constructor(
     val isBrightnessSliderVisible: Boolean
         get() = containerViewModel.isBrightnessSliderVisible
 
+    val isQqsBrightnessSliderVisible: Boolean
+        get() = containerViewModel.isQqsBrightnessSliderVisible
+
+    val isBrightnessSliderBottom: Boolean
+        get() = containerViewModel.isBrightnessSliderBottom
+
     // The initial values in these two are not meaningful. The flow will emit on start the correct
     // values. This is because we need to lazily fetch them after initMediaHosts.
     val qqsMediaVisible by

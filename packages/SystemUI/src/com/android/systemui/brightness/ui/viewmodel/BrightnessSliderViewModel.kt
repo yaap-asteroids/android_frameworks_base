@@ -17,6 +17,7 @@
 package com.android.systemui.brightness.ui.viewmodel
 
 import android.content.Context
+import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.FloatRange
 import androidx.annotation.StringRes
@@ -33,6 +34,7 @@ import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.settings.brightness.ui.BrightnessWarningToast
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.util.policy.PolicyRestriction
 import dagger.Lazy
 import dagger.assisted.Assisted
@@ -61,6 +63,7 @@ constructor(
     @Assisted val supportsMirroring: Boolean,
     private val brightnessWarningToast: BrightnessWarningToast,
     private val imageLoader: ImageLoader,
+    systemSettingsRepository: SystemSettingsRepository,
 ) : HydratedActivatable() {
 
     init {
@@ -69,6 +72,11 @@ constructor(
             brightnessMirrorShowingInteractorLazy.get()
         }
     }
+
+    val roundedSlider: Boolean by
+        systemSettingsRepository
+            .boolSetting(Settings.System.QS_BRIGHTNESS_SLIDER_ROUND, false)
+            .hydratedStateOf(initialValue = false)
 
     val currentBrightness by
         screenBrightnessInteractor.gammaBrightness.hydratedStateOf(initialValue)

@@ -374,5 +374,7 @@ public class SecureSettings {
         Settings.Secure.DESKTOP_EFFECTS_CAMERA_FRAMING,
         Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
         Settings.Secure.GPHOTOS_SPOOF,
+        Settings.Secure.QS_SHOW_BRIGHTNESS,
+        Settings.Secure.QS_BRIGHTNESS_POSITION_BOTTOM,
     };
 }

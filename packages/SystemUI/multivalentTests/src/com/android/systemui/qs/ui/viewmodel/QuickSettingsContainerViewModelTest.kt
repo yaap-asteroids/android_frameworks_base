@@ -18,6 +18,7 @@ package com.android.systemui.qs.ui.viewmodel
 
 import android.content.mockPackageManager
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.testing.TestableLooper
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,6 +35,7 @@ import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -82,6 +84,27 @@ class QuickSettingsContainerViewModelTest : SysuiTestCase() {
                 fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
 
                 assertThat(underTest.isBrightnessSliderVisible).isTrue()
+                assertThat(underTest.isQqsBrightnessSliderVisible).isFalse()
+                assertThat(underTest.isBrightnessSliderBottom).isFalse()
+            }
+        }
+
+    @Test
+    fun brightnessSettings_controlVisibilityAndPosition() =
+        with(kosmos) {
+            testScope.runTest {
+                fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+
+                secureSettingsRepository.setInt(Settings.Secure.QS_SHOW_BRIGHTNESS, 0)
+                assertThat(underTest.isBrightnessSliderVisible).isFalse()
+                assertThat(underTest.isQqsBrightnessSliderVisible).isFalse()
+
+                secureSettingsRepository.setInt(Settings.Secure.QS_SHOW_BRIGHTNESS, 2)
+                assertThat(underTest.isBrightnessSliderVisible).isTrue()
+                assertThat(underTest.isQqsBrightnessSliderVisible).isTrue()
+
+                secureSettingsRepository.setInt(Settings.Secure.QS_BRIGHTNESS_POSITION_BOTTOM, 1)
+                assertThat(underTest.isBrightnessSliderBottom).isTrue()
             }
         }
 
@@ -164,6 +187,27 @@ class QuickSettingsContainerViewModelTest : SysuiTestCase() {
                 fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
 
                 assertThat(underTest.isBrightnessSliderVisible).isTrue()
+                assertThat(underTest.isQqsBrightnessSliderVisible).isFalse()
+                assertThat(underTest.isBrightnessSliderBottom).isFalse()
+            }
+        }
+
+    @Test
+    fun brightnessSettings_controlVisibilityAndPosition() =
+        with(kosmos) {
+            testScope.runTest {
+                fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+
+                secureSettingsRepository.setInt(Settings.Secure.QS_SHOW_BRIGHTNESS, 0)
+                assertThat(underTest.isBrightnessSliderVisible).isFalse()
+                assertThat(underTest.isQqsBrightnessSliderVisible).isFalse()
+
+                secureSettingsRepository.setInt(Settings.Secure.QS_SHOW_BRIGHTNESS, 2)
+                assertThat(underTest.isBrightnessSliderVisible).isTrue()
+                assertThat(underTest.isQqsBrightnessSliderVisible).isTrue()
+
+                secureSettingsRepository.setInt(Settings.Secure.QS_BRIGHTNESS_POSITION_BOTTOM, 1)
+                assertThat(underTest.isBrightnessSliderBottom).isTrue()
             }
         }
 

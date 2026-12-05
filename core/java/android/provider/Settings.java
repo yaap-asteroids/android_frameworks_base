@@ -6787,6 +6787,13 @@ public final class Settings {
         public static final String QS_TILES_CIRCULAR_SIZE = "qs_tiles_circular_size";
 
         /**
+         * Whether the QS brightness slider uses the rounded pill style.
+         */
+        @Hide
+        @Readable
+        public static final String QS_BRIGHTNESS_SLIDER_ROUND = "qs_brightness_slider_round";
+
+        /**
          * Whether or not to enable multiple audio focus.
          * When enabled, requires more management by user over application playback activity,
          * for instance pausing media apps when another starts.
@@ -14474,6 +14481,21 @@ public final class Settings {
         @Hide
         @Readable
         public static final String GPHOTOS_SPOOF = "gphotos_spoof";
+
+        /**
+         * QS brightness slider visibility: 0 = hidden, 1 = expanded QS only, 2 = always (QQS + QS).
+         */
+        @Hide
+        @Readable
+        public static final String QS_SHOW_BRIGHTNESS = "qs_show_brightness";
+
+        /**
+         * Whether the QS brightness slider is positioned at the bottom of the QS panel.
+         */
+        @Hide
+        @Readable
+        public static final String QS_BRIGHTNESS_POSITION_BOTTOM =
+                "qs_brightness_position_bottom";
     }
 
     /**

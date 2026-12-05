@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
@@ -103,6 +104,8 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
+import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -136,6 +139,7 @@ import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
+import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
@@ -444,7 +448,39 @@ private fun ContentScope.SingleShade(
                             isTransitioning && isMediaHunActive
                         }
                     }
+                val qqsContainerViewModel =
+                    rememberViewModel(traceName = "SingleShade.QSContainerViewModel") {
+                        viewModel.qsContainerViewModelFactory.create(
+                            supportsBrightnessMirroring = true
+                        )
+                    }
                 MediaAndQqsLayout(
+                    brightness =
+                        @Composable {
+                            if (
+                                viewModel.isQsEnabled &&
+                                    qqsContainerViewModel.isQqsBrightnessSliderVisible
+                            ) {
+                                Box(
+                                    Modifier.systemGestureExclusionInShade(
+                                        enabled = {
+                                            layoutState.transitionState is TransitionState.Idle
+                                        }
+                                    )
+                                ) {
+                                    BrightnessSliderContainer(
+                                        viewModel = qqsContainerViewModel.brightnessSliderViewModel,
+                                        containerColors =
+                                            ContainerColors(
+                                                Color.Transparent,
+                                                ContainerColors.defaultContainerColor,
+                                            ),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        },
+                    brightnessBottom = qqsContainerViewModel.isBrightnessSliderBottom,
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
                             .offset {
@@ -760,39 +796,50 @@ private fun MediaAndQqsLayout(
     media: @Composable () -> Unit,
     ordering: QsShadeComponentOrdering?,
     mediaInRow: Boolean,
+    brightness: @Composable () -> Unit = {},
+    brightnessBottom: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val modifierAnimated =
         modifier.animateContentSizeNoClip(MaterialTheme.motionScheme.defaultSpatialSpec())
     if (mediaInRow) {
-        Row(
+        Column(
             modifier = modifierAnimated,
-            horizontalArrangement =
-                if (Flags.mediaComposeCompressedDefaultTransition()) {
-                    spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
-                } else {
-                    spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
-                },
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement =
+                spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical)),
         ) {
-            Box(modifier = Modifier.weight(1f)) { tiles() }
-            Box(modifier = Modifier.weight(1f)) { media() }
+            if (!brightnessBottom) brightness()
+            Row(
+                horizontalArrangement =
+                    if (Flags.mediaComposeCompressedDefaultTransition()) {
+                        spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
+                    } else {
+                        spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) { tiles() }
+                Box(modifier = Modifier.weight(1f)) { media() }
+            }
+            if (brightnessBottom) brightness()
         }
     } else {
         Column(modifier = modifierAnimated, verticalArrangement = spacedBy(16.dp)) {
+            if (!brightnessBottom) brightness()
             // ordering is null if layout mode is off
             if (ordering != null) {
                 ordering.elements.forEach {
                     when (it) {
                         QsShadeComponent.MEDIA -> media()
                         QsShadeComponent.TILES_GRID -> tiles()
-                        else -> {} // No brightness displayed
+                        else -> {} // Handled via dedicated brightness slot
                     }
                 }
             } else {
                 tiles()
                 media()
             }
+            if (brightnessBottom) brightness()
         }
     }
 }

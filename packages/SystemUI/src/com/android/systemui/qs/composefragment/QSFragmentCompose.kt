@@ -150,6 +150,7 @@ import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
 import com.android.systemui.qs.ui.composable.QuickSettingsTheme
+import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.policy.ConfigurationController
@@ -758,6 +759,17 @@ constructor(
                         }
                     }
 
+                val BrightnessSlider =
+                    @Composable {
+                        QsBrightnessSliderBox(
+                            containerViewModel = viewModel.containerViewModel,
+                            isGestureExclusionEnabled = {
+                                layoutState.transitionState is TransitionState.Idle &&
+                                    viewModel.isNotTransitioning
+                            },
+                        )
+                    }
+
                 if (viewModel.isQsEnabled) {
                     Box(
                         modifier =
@@ -772,6 +784,13 @@ constructor(
                             tiles = Tiles,
                             media = Media,
                             mediaInRow = viewModel.qqsMediaInRow,
+                            brightness =
+                                if (viewModel.isQqsBrightnessSliderVisible) {
+                                    { BrightnessSlider() }
+                                } else {
+                                    {}
+                                },
+                            brightnessBottom = viewModel.isBrightnessSliderBottom,
                         )
                     }
                 }
@@ -835,35 +854,21 @@ constructor(
                         )
                         val BrightnessSlider =
                             @Composable {
-                                Box(
-                                    Modifier.systemGestureExclusionInShade(
-                                        enabled = {
-                                            /*
-                                             * While we are transitioning into QS (either from QQS
-                                             * or from gone), the global position of the brightness
-                                             * slider will change in every frame. This causes
-                                             * the modifier to send a new gesture exclusion
-                                             * rectangle on every frame. Instead, only apply the
-                                             * modifier when this is settled.
-                                             */
-                                            layoutState.transitionState is TransitionState.Idle &&
-                                                viewModel.isNotTransitioning
-                                        }
-                                    )
-                                ) {
-                                    AlwaysDarkMode {
-                                        BrightnessSliderContainer(
-                                            viewModel =
-                                                containerViewModel.brightnessSliderViewModel,
-                                            containerColors =
-                                                ContainerColors(
-                                                    Color.Transparent,
-                                                    ContainerColors.defaultContainerColor,
-                                                ),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
-                                }
+                                QsBrightnessSliderBox(
+                                    containerViewModel = containerViewModel,
+                                    isGestureExclusionEnabled = {
+                                        /*
+                                         * While we are transitioning into QS (either from QQS
+                                         * or from gone), the global position of the brightness
+                                         * slider will change in every frame. This causes
+                                         * the modifier to send a new gesture exclusion
+                                         * rectangle on every frame. Instead, only apply the
+                                         * modifier when this is settled.
+                                         */
+                                        layoutState.transitionState is TransitionState.Idle &&
+                                            viewModel.isNotTransitioning
+                                    },
+                                )
                             }
                         // When always compose is false, this will always be true, and
                         // we'll be listening whenever this is composed. When always
@@ -927,6 +932,7 @@ constructor(
                                 tiles = TileGrid,
                                 media = Media,
                                 mediaInRow = viewModel.qsMediaInRow,
+                                brightnessBottom = viewModel.isBrightnessSliderBottom,
                             )
                         }
                     }
@@ -1418,24 +1424,55 @@ private fun ContentScope.MediaObject(
 }
 
 @Composable
+private fun QsBrightnessSliderBox(
+    containerViewModel: QuickSettingsContainerViewModel,
+    isGestureExclusionEnabled: () -> Boolean,
+) {
+    Box(Modifier.systemGestureExclusionInShade(enabled = isGestureExclusionEnabled)) {
+        AlwaysDarkMode {
+            BrightnessSliderContainer(
+                viewModel = containerViewModel.brightnessSliderViewModel,
+                containerColors =
+                    ContainerColors(
+                        Color.Transparent,
+                        ContainerColors.defaultContainerColor,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
 @VisibleForTesting
 fun QuickQuickSettingsLayout(
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
     mediaInRow: Boolean,
+    brightness: @Composable () -> Unit = {},
+    brightnessBottom: Boolean = false,
 ) {
     if (mediaInRow) {
-        Row(
-            horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            verticalArrangement = spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical)),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(modifier = Modifier.weight(1f)) { tiles() }
-            Box(modifier = Modifier.weight(1f)) { media() }
+            if (!brightnessBottom) brightness()
+            Row(
+                horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) { tiles() }
+                Box(modifier = Modifier.weight(1f)) { media() }
+            }
+            if (brightnessBottom) brightness()
         }
     } else {
         Column(verticalArrangement = spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))) {
+            if (!brightnessBottom) brightness()
             tiles()
             media()
+            if (brightnessBottom) brightness()
         }
     }
 }
@@ -1448,13 +1485,14 @@ fun QuickSettingsLayout(
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
     mediaInRow: Boolean,
+    brightnessBottom: Boolean = false,
 ) {
     if (mediaInRow) {
         Column(
             verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            brightness()
+            if (!brightnessBottom) brightness()
             Row(
                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1462,15 +1500,17 @@ fun QuickSettingsLayout(
                 Box(modifier = Modifier.weight(1f)) { tiles() }
                 Box(modifier = Modifier.weight(1f)) { media() }
             }
+            if (brightnessBottom) brightness()
         }
     } else {
         Column(
             verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            brightness()
+            if (!brightnessBottom) brightness()
             tiles()
             media()
+            if (brightnessBottom) brightness()
         }
     }
 }

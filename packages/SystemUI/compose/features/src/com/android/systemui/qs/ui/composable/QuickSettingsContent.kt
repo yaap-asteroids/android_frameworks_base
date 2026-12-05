@@ -200,6 +200,7 @@ fun ContentScope.QuickSettingsContent(
         ordering = shadeComponentsViewModel?.qsShadeComponents,
         mediaInRow = mediaInRow,
         showMedia = viewModel.showMedia,
+        brightnessBottom = viewModel.isBrightnessSliderBottom,
         modifier =
             modifier
                 .element(Elements.QuickSettingsContent)
@@ -216,6 +217,7 @@ private fun QuickSettingsPanelLayout(
     ordering: QsShadeComponentOrdering?,
     mediaInRow: Boolean,
     showMedia: Boolean,
+    brightnessBottom: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     if (mediaInRow) {
@@ -224,7 +226,7 @@ private fun QuickSettingsPanelLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier,
         ) {
-            brightness()
+            if (!brightnessBottom) brightness()
             Row(
                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
@@ -232,6 +234,7 @@ private fun QuickSettingsPanelLayout(
                 Column(modifier = Modifier.weight(1f)) { tiles() }
                 Column(modifier = Modifier.weight(1f)) { media() }
             }
+            if (brightnessBottom) brightness()
         }
     } else {
         // ordering is null if layout mode is off
@@ -242,6 +245,7 @@ private fun QuickSettingsPanelLayout(
                 media = media,
                 sliders = brightness,
                 tiles = tiles,
+                brightnessBottom = brightnessBottom,
                 modifier = modifier,
             )
         } else {
@@ -250,11 +254,12 @@ private fun QuickSettingsPanelLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = modifier,
             ) {
-                brightness()
+                if (!brightnessBottom) brightness()
                 tiles()
                 if (showMedia) {
                     media()
                 }
+                if (brightnessBottom) brightness()
             }
         }
     }
@@ -268,10 +273,17 @@ fun OrderedQuickSettingsLayoutContent(
     sliders: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    brightnessBottom: Boolean = false,
     footerBar: (@Composable ColumnScope.() -> Unit)? = null,
     bottomContentPadding: Dp? = null,
 ) {
-    val elements = ordering.elements
+    val elements =
+        if (brightnessBottom && QsShadeComponent.BRIGHTNESS in ordering.elements) {
+            ordering.elements.filterNot { it == QsShadeComponent.BRIGHTNESS } +
+                QsShadeComponent.BRIGHTNESS
+        } else {
+            ordering.elements
+        }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
         val lastVisibleIndex = elements.indexOfLast { it.isVisible(showMedia) }

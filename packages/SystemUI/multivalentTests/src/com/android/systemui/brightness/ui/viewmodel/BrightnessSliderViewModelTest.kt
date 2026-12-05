@@ -17,6 +17,7 @@
 package com.android.systemui.brightness.ui.viewmodel
 
 import android.graphics.drawable.Icon
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.display.BrightnessUtils
@@ -37,6 +38,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.settings.brightness.ui.brightnessWarningToast
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.delay
@@ -276,6 +278,25 @@ class BrightnessSliderViewModelTest : SysuiTestCase() {
             supportsMirror,
             brightnessWarningToast,
             imageLoader,
+            systemSettingsRepository,
         )
     }
+
+    @Test
+    fun roundedSlider_tracksSettingChanges() =
+        with(kosmos) {
+            testScope.runTest {
+                underTest.activateIn(this)
+                runCurrent()
+                assertThat(underTest.roundedSlider).isFalse()
+
+                systemSettingsRepository.setInt(Settings.System.QS_BRIGHTNESS_SLIDER_ROUND, 1)
+                runCurrent()
+                assertThat(underTest.roundedSlider).isTrue()
+
+                systemSettingsRepository.setInt(Settings.System.QS_BRIGHTNESS_SLIDER_ROUND, 0)
+                runCurrent()
+                assertThat(underTest.roundedSlider).isFalse()
+            }
+        }
 }
