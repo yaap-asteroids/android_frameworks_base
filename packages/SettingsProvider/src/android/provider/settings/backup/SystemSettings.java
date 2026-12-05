@@ -93,6 +93,7 @@ public class SystemSettings {
                 Settings.System.SHOW_BATTERY_PERCENT,
                 Settings.System.STATUS_BAR_BATTERY_STYLE,
                 Settings.System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE,
+                Settings.System.STATUS_BAR_LEGACY_ICONS,
                 Settings.System.QS_TILES_CIRCULAR,
                 Settings.System.QS_TILES_CIRCULAR_SIZE,
                 Settings.System.QS_TILE_ACCENT_STYLE,

@@ -263,6 +263,7 @@ public class SystemSettingsValidators {
         VALIDATORS.put(System.SHOW_BATTERY_PERCENT, BOOLEAN_VALIDATOR);
         VALIDATORS.put(System.STATUS_BAR_BATTERY_STYLE, new InclusiveIntegerRangeValidator(0, 1));
         VALIDATORS.put(System.STATUS_BAR_BATTERY_PERCENT_OUTSIDE, BOOLEAN_VALIDATOR);
+        VALIDATORS.put(System.STATUS_BAR_LEGACY_ICONS, BOOLEAN_VALIDATOR);
         VALIDATORS.put(System.QS_TILES_CIRCULAR, BOOLEAN_VALIDATOR);
         VALIDATORS.put(System.QS_TILES_CIRCULAR_SIZE, new InclusiveIntegerRangeValidator(72, 80));
         VALIDATORS.put(System.QS_TILE_ACCENT_STYLE, new InclusiveIntegerRangeValidator(0, 2));

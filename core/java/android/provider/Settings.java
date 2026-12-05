@@ -6772,6 +6772,14 @@ public final class Settings {
                 "status_bar_battery_percent_outside";
 
         /**
+         * Whether the status bar uses the Android 14 style system icons (4-bar Wi-Fi, legacy
+         * mobile signal and network type, Bluetooth, and portrait battery). 0 = modern, 1 = A14.
+         */
+        @Hide
+        @Readable
+        public static final String STATUS_BAR_LEGACY_ICONS = "status_bar_legacy_icons";
+
+        /**
          * Whether Quick Settings tiles use circular/pill-shaped corners. Defaults to disabled.
          */
         @Hide
