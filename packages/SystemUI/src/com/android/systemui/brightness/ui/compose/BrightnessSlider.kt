@@ -323,6 +323,17 @@ fun BrightnessSliderContainer(
             }
         )
 
+    // Only the slider that is being dragged is drawn in the overlay. The mirror state is shared by
+    // every slider that supports mirroring, and with the slider shown in both QQS and QS, both are
+    // composed at the same time. Keep the dragged slider in the overlay until the hidden content
+    // has faded back in (same default spring as the content alpha), so it doesn't vanish on release.
+    val mirrorProgress by
+        animateFloatAsState(
+            targetValue = if (dragging && viewModel.supportsMirroring) 1f else 0f,
+            label = "BrightnessSliderMirrorProgress",
+        )
+    val drawInMirror = viewModel.supportsMirroring && (dragging || mirrorProgress > 0f)
+
     val isRestricted = restriction is PolicyRestriction.Restricted
     val extraVerticalPadding = if (roundedSlider) 2.dp else 0.dp
     Box(
@@ -339,7 +350,7 @@ fun BrightnessSliderContainer(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
-                    Modifier.then(if (viewModel.showMirror) Modifier.drawInOverlay() else Modifier)
+                    Modifier.then(if (drawInMirror) Modifier.drawInOverlay() else Modifier)
                         .thenIf(drawSliderBackground) {
                             if (roundedSlider) {
                                 Modifier.sliderBackgroundRound(containerColor)

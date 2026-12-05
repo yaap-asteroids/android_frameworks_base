@@ -326,6 +326,30 @@ private fun ContentScope.SingleShade(
 
     val mediaInRow = viewModel.showMediaInRow
 
+    val qqsContainerViewModel =
+        rememberViewModel(traceName = "SingleShade.QSContainerViewModel") {
+            viewModel.qsContainerViewModelFactory.create(supportsBrightnessMirroring = true)
+        }
+    // The QQS brightness slider mirrors like the QS one, so hide the shade while it's dragged.
+    // The mirror state is shared with the (always composed) QS scene, only react to it while the
+    // shade is the idle scene: that's the only time the QQS slider can be dragged.
+    val brightnessMirrorShowing =
+        qqsContainerViewModel.brightnessSliderViewModel.showMirror &&
+            layoutState.isIdle(Scenes.Shade)
+    val contentAlphaFromBrightnessMirror by
+        animateFloatAsState(
+            targetValue = if (brightnessMirrorShowing) 0f else 1f,
+            label = "alphaAnimationBrightnessMirrorContentHiding",
+        )
+    LaunchedEffectWithLifecycle(key1 = Unit) {
+        try {
+            snapshotFlow { contentAlphaFromBrightnessMirror }
+                .collect { notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(it) }
+        } finally {
+            notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(1f)
+        }
+    }
+
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
     val shadeComponentsViewModel: QsShadeComponentsViewModel? =
         if (QsLayoutMode.isEnabled) {
@@ -370,7 +394,15 @@ private fun ContentScope.SingleShade(
 
     val shadeContainerState = remember { ContainerState() }
 
-    Box(modifier.container(shadeContainerState)) {
+    Box(
+        modifier
+            .graphicsLayer {
+                alpha = contentAlphaFromBrightnessMirror
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() }
+            .container(shadeContainerState)
+    ) {
         val scrollState =
             shadeSession.rememberSaveableSession(
                 saver = ScrollState.Saver,
@@ -447,12 +479,6 @@ private fun ContentScope.SingleShade(
                                         null
                             isTransitioning && isMediaHunActive
                         }
-                    }
-                val qqsContainerViewModel =
-                    rememberViewModel(traceName = "SingleShade.QSContainerViewModel") {
-                        viewModel.qsContainerViewModelFactory.create(
-                            supportsBrightnessMirroring = true
-                        )
                     }
                 MediaAndQqsLayout(
                     brightness =
