@@ -6772,6 +6772,21 @@ public final class Settings {
                 "status_bar_battery_percent_outside";
 
         /**
+         * Whether Quick Settings tiles use circular/pill-shaped corners. Defaults to disabled.
+         */
+        @Hide
+        @Readable
+        public static final String QS_TILES_CIRCULAR = "qs_tiles_circular";
+
+        /**
+         * Circular Quick Settings tile height in dp, from 72 to 80 inclusive. Defaults to 72.
+         * Ignored when circular tiles are disabled.
+         */
+        @Hide
+        @Readable
+        public static final String QS_TILES_CIRCULAR_SIZE = "qs_tiles_circular_size";
+
+        /**
          * Whether or not to enable multiple audio focus.
          * When enabled, requires more management by user over application playback activity,
          * for instance pausing media apps when another starts.

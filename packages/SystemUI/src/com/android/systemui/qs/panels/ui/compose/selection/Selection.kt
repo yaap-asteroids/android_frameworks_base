@@ -83,6 +83,8 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.qs.flags.QsEditModeFocusFixes
 import com.android.systemui.qs.flags.QsEditModeHoverFixes
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.InactiveTileCornerRadius
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileHeight
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalUseCircularQsTileShapes
 import com.android.systemui.qs.panels.ui.compose.selection.SelectionDefaults.BADGE_ANGLE_RAD
 import com.android.systemui.qs.panels.ui.compose.selection.SelectionDefaults.BadgeIconSize
 import com.android.systemui.qs.panels.ui.compose.selection.SelectionDefaults.BadgeSize
@@ -342,15 +344,30 @@ private fun MinimumInteractiveSizeComponent(
     )
 }
 
+@Composable
 private fun Modifier.resizable(selected: Boolean, state: ResizingState): Modifier {
+    val circular = LocalUseCircularQsTileShapes.current
+    val tileHeight = TileHeight
     return zIndex(if (selected) 2f else 1f).layout { measurable, constraints ->
         // Grab the width from the resizing state regardless of if the tile is selected or not to
         // animate undo actions
         val width =
             state.anchoredDraggableState.offset.takeIf { !it.isNaN() }?.roundToInt()
                 ?: constraints.maxWidth
-        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
+        val iconWidth = state.bounds.first ?: constraints.maxWidth.toFloat()
+        val inset =
+            if (circular) {
+                (iconWidth - min(iconWidth, tileHeight.toPx())) * (1f - state.progress())
+            } else {
+                0f
+            }
+        // Keep the grid slot and resize anchors intact while the painted circle grows into a pill.
+        val paintedWidth = (width - inset).roundToInt().coerceAtLeast(0)
+        val placeable =
+            measurable.measure(constraints.copy(minWidth = paintedWidth, maxWidth = paintedWidth))
+        layout(constraints.maxWidth, placeable.height) {
+            placeable.placeRelative((inset / 2f).roundToInt(), 0)
+        }
     }
 }
 

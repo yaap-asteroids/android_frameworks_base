@@ -33,14 +33,16 @@ fun EditMode(viewModel: EditModeViewModel, modifier: Modifier = Modifier) {
 
     DisposableEffectWithLifecycle(Unit) { onDispose { viewModel.stopEditing() } }
 
-    Column(modifier) {
-        viewModel.gridLayout.EditTileGrid(
-            tiles,
-            Modifier,
-            viewModel::addTile,
-            viewModel::removeTile,
-            viewModel::setTiles,
-            viewModel::stopEditing,
-        )
+    CircularQsTileSettings(viewModel.systemSettings) {
+        Column(modifier) {
+            viewModel.gridLayout.EditTileGrid(
+                tiles,
+                Modifier,
+                viewModel::addTile,
+                viewModel::removeTile,
+                viewModel::setTiles,
+                viewModel::stopEditing,
+            )
+        }
     }
 }

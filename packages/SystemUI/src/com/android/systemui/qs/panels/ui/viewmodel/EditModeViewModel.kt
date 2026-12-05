@@ -38,6 +38,7 @@ import com.android.systemui.qs.panels.ui.compose.GridLayout
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor.Companion.POSITION_AT_END
 import com.android.systemui.qs.pipeline.domain.interactor.MinimumTilesInteractor
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.pipeline.shared.metricSpec
 import com.android.systemui.shade.ShadeDisplayAware
@@ -73,6 +74,7 @@ constructor(
     @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
     private val gridLayoutTypeInteractor: GridLayoutTypeInteractor,
     private val gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
+    val systemSettings: SystemSettingsRepository,
 ) {
     /**
      * Whether we should be editing right now. Use [startEditing] and [stopEditing] to change this.

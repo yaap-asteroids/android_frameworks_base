@@ -21,6 +21,7 @@ import com.android.systemui.qs.panels.domain.interactor.GridLayoutTypeInteractor
 import com.android.systemui.qs.panels.shared.model.GridLayoutType
 import com.android.systemui.qs.panels.ui.compose.GridLayout
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import javax.inject.Named
@@ -33,6 +34,7 @@ constructor(
     private val gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
     tilesInteractor: CurrentTilesInteractor,
     @Named("Default") private val defaultGridLayout: GridLayout,
+    val systemSettings: SystemSettingsRepository,
 ) : HydratedActivatable() {
 
     val gridLayout: GridLayout

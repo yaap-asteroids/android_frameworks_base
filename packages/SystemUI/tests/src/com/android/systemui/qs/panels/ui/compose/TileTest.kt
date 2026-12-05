@@ -16,11 +16,19 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import android.provider.Settings
 import android.platform.test.annotations.EnableFlags
 import android.service.quicksettings.Tile.STATE_UNAVAILABLE
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -32,6 +40,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
@@ -43,12 +52,16 @@ import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.haptics.msdl.tileHapticsViewModelFactory
 import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.FakeQSTile
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.Tile
 import com.android.systemui.qs.panels.ui.viewmodel.BounceableTileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.res.R
+import com.android.systemui.shared.settings.data.repository.FakeSystemSettingsRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,30 +72,103 @@ class TileTest : SysuiTestCase() {
     @get:Rule val composeRule = createComposeRule()
     private val kosmos = testKosmos()
     private val tileHapticsViewModelFactory = kosmos.tileHapticsViewModelFactory
+    private val settings = FakeSystemSettingsRepository()
 
     @Composable
-    private fun TestTile(tile: TileViewModel, iconOnly: Boolean) {
-        PlatformTheme {
-            SceneTransitionLayout(rememberMutableSceneTransitionLayoutState(SceneA)) {
-                scene(SceneA) {
-                    Tile(
-                        tile = tile,
-                        iconOnly = iconOnly,
-                        squishiness = { 1f },
-                        coroutineScope = rememberCoroutineScope(),
-                        bounceableInfo =
-                            BounceableInfo(
-                                BounceableTileViewModel(),
-                                previousTile = null,
-                                nextTile = null,
-                                bounceEnd = true,
-                            ),
-                        tileHapticsViewModelFactory = tileHapticsViewModelFactory,
-                        detailsViewModel = null,
-                    )
+    private fun TestTile(
+        tile: TileViewModel,
+        iconOnly: Boolean,
+        modifier: Modifier = Modifier,
+    ) {
+        CircularQsTileSettings(settings) {
+            PlatformTheme {
+                SceneTransitionLayout(rememberMutableSceneTransitionLayoutState(SceneA)) {
+                    scene(SceneA) {
+                        Tile(
+                            tile = tile,
+                            iconOnly = iconOnly,
+                            squishiness = { 1f },
+                            coroutineScope = rememberCoroutineScope(),
+                            bounceableInfo =
+                                BounceableInfo(
+                                    BounceableTileViewModel(),
+                                    previousTile = null,
+                                    nextTile = null,
+                                    bounceEnd = true,
+                                ),
+                            tileHapticsViewModelFactory = tileHapticsViewModelFactory,
+                            detailsViewModel = null,
+                            modifier = modifier,
+                        )
+                    }
                 }
             }
         }
+    }
+
+    @Test
+    fun circularDisabled_sizeSettingDoesNotChangeDefaultDimensions() {
+        runBlocking { settings.setInt(Settings.System.QS_TILES_CIRCULAR_SIZE, 80) }
+        composeRule.setContent {
+            CircularQsTileSettings(settings) {
+                Box(Modifier.height(CommonTileDefaults.TileHeight).testTag("tile_height"))
+                Box(Modifier.height(CommonTileDefaults.ToggleTargetSize).testTag("toggle_size"))
+            }
+        }
+        val resources = context.resources
+        val density = resources.displayMetrics.density
+        composeRule.onNodeWithTag("tile_height").assertHeightIsEqualTo(
+            (resources.getDimension(R.dimen.common_tile_default_tile_height) / density).dp
+        )
+        composeRule.onNodeWithTag("toggle_size").assertHeightIsEqualTo(
+            (resources.getDimension(R.dimen.common_tile_default_toggle_target_size) / density).dp
+        )
+    }
+
+    @Test
+    fun circularIconTile_clickAndDisablePreserveActions() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(QSTile.State().apply { contentDescription = "circularTile" })
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable())
+        runBlocking {
+            settings.setInt(Settings.System.QS_TILES_CIRCULAR, 1)
+            settings.setInt(Settings.System.QS_TILES_CIRCULAR_SIZE, 100)
+        }
+        composeRule.setContent {
+            TestTile(viewModel, iconOnly = true, modifier = Modifier.width(100.dp))
+        }
+        composeRule.onNodeWithContentDescription("circularTile").performClick()
+        assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.CLICK)
+
+        runBlocking { settings.setInt(Settings.System.QS_TILES_CIRCULAR, 0) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("circularTile").assertWidthIsEqualTo(100.dp)
+            .performClick()
+        assertThat(tile.interactions).containsExactly(
+            InteractableFakeQSTile.Interaction.CLICK,
+            InteractableFakeQSTile.Interaction.CLICK,
+        )
+    }
+
+    @Test
+    fun circularDualTargetTile_clickTogglesAndLongClickOpensDetails() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(
+            QSTile.State().apply {
+                contentDescription = "circularDualTargetTile"
+                handlesSecondaryClick = true
+            }
+        )
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable())
+        runBlocking { settings.setInt(Settings.System.QS_TILES_CIRCULAR, 1) }
+        composeRule.setContent { TestTile(viewModel, iconOnly = true) }
+        composeRule.onNodeWithContentDescription("circularDualTargetTile").performClick()
+        composeRule.onNodeWithContentDescription("circularDualTargetTile")
+            .performTouchInput { longClick() }
+        assertThat(tile.interactions).containsExactly(
+            InteractableFakeQSTile.Interaction.SECONDARY_CLICK,
+            InteractableFakeQSTile.Interaction.CLICK,
+        ).inOrder()
     }
 
     @Test

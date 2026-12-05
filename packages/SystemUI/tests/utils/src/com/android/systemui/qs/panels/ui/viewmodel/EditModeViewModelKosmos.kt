@@ -29,6 +29,7 @@ import com.android.systemui.qs.panels.domain.interactor.tilesAvailabilityInterac
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.infiniteGridLayout
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.domain.interactor.minimumTilesInteractor
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
 val Kosmos.editModeViewModel by
@@ -47,5 +48,6 @@ val Kosmos.editModeViewModel by
             snapshotFlowBuilder,
             gridLayoutTypeInteractor,
             gridLayoutMap,
+            systemSettingsRepository,
         )
     }

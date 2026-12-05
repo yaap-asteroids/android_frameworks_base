@@ -34,12 +34,14 @@ fun ContentScope.TileGrid(
     enableRevealEffect: Boolean = false,
 ) {
     val tiles = viewModel.tileViewModels
-    with(viewModel.gridLayout) {
-        TileGrid(
-            tiles = tiles,
-            modifier = modifier,
-            listening = listening,
-            enableRevealEffect = enableRevealEffect,
-        )
+    CircularQsTileSettings(viewModel.systemSettings) {
+        with(viewModel.gridLayout) {
+            TileGrid(
+                tiles = tiles,
+                modifier = modifier,
+                listening = listening,
+                enableRevealEffect = enableRevealEffect,
+            )
+        }
     }
 }
